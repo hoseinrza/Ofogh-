@@ -56,6 +56,11 @@ window.Dashboard = {
       if (updateHash) {
         window.history.replaceState(null, '', `#${tabTarget}`);
       }
+
+      // بازترسیم واکنش‌گرای نمودار D3 در صورت انتخاب تب داشبورد
+      if (tabTarget === 'admin-overview' && window.SalesChartD3) {
+        setTimeout(() => window.SalesChartD3.render(), 60);
+      }
     }
 
     // بستن سایدبار موبایل
@@ -300,45 +305,9 @@ window.Dashboard = {
     const chartContainer = document.getElementById('admin-sales-chart');
     if (!chartContainer) return;
 
-    chartContainer.innerHTML = `
-      <svg viewBox="0 0 700 200" class="svg-chart">
-        <defs>
-          <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0f766e" stop-opacity="0.25"/>
-            <stop offset="100%" stop-color="#0f766e" stop-opacity="0.0"/>
-          </linearGradient>
-        </defs>
-        <!-- خطوط راهنما -->
-        <line x1="40" y1="30" x2="680" y2="30" stroke="#f0f0f2" stroke-width="1" />
-        <line x1="40" y1="80" x2="680" y2="80" stroke="#f0f0f2" stroke-width="1" />
-        <line x1="40" y1="130" x2="680" y2="130" stroke="#f0f0f2" stroke-width="1" />
-        <line x1="40" y1="180" x2="680" y2="180" stroke="#e4e4e7" stroke-width="1" />
-
-        <!-- نمودار ناحیه‌ای فروش -->
-        <polygon points="40,180 80,140 160,110 240,130 320,80 400,95 480,50 560,70 640,35 640,180" fill="url(#chartGradient)" />
-        <polyline points="40,180 80,140 160,110 240,130 320,80 400,95 480,50 560,70 640,35" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-        <!-- نقاط داده -->
-        <circle cx="80" cy="140" r="4" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
-        <circle cx="160" cy="110" r="4" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
-        <circle cx="240" cy="130" r="4" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
-        <circle cx="320" cy="80" r="4" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
-        <circle cx="400" cy="95" r="4" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
-        <circle cx="480" cy="50" r="4" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
-        <circle cx="560" cy="70" r="4" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
-        <circle cx="640" cy="35" r="4" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
-
-        <!-- برچسب ماه‌ها -->
-        <text x="80" y="198" font-size="11" fill="#71717a" text-anchor="middle" font-family="Vazirmatn">فروردین</text>
-        <text x="160" y="198" font-size="11" fill="#71717a" text-anchor="middle" font-family="Vazirmatn">اردیبهشت</text>
-        <text x="240" y="198" font-size="11" fill="#71717a" text-anchor="middle" font-family="Vazirmatn">خرداد</text>
-        <text x="320" y="198" font-size="11" fill="#71717a" text-anchor="middle" font-family="Vazirmatn">تیر</text>
-        <text x="400" y="198" font-size="11" fill="#71717a" text-anchor="middle" font-family="Vazirmatn">مرداد</text>
-        <text x="480" y="198" font-size="11" fill="#71717a" text-anchor="middle" font-family="Vazirmatn">شهریور</text>
-        <text x="560" y="198" font-size="11" fill="#71717a" text-anchor="middle" font-family="Vazirmatn">مهر</text>
-        <text x="640" y="198" font-size="11" fill="#71717a" text-anchor="middle" font-family="Vazirmatn">آبان</text>
-      </svg>
-    `;
+    if (window.SalesChartD3) {
+      window.SalesChartD3.init('admin-sales-chart');
+    }
   },
 
   // مدیریت کامل دسته‌بندی‌ها (افزودن، ویرایش، حذف و کم/زیاد کردن تعداد)

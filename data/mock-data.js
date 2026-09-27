@@ -316,5 +316,21 @@ window.MOCK_DATA = {
     { id: 2, name: 'رضا کمالی', email: 'reza.kamali@example.com', role: 'کاربر عادی', status: 'فعال', ordersCount: 3, registered: '۱۴۰۳/۰۲/۱۴' },
     { id: 3, name: 'مریم حسینی', email: 'm.hosseini@example.com', role: 'کاربر طلایی', status: 'فعال', ordersCount: 8, registered: '۱۴۰۳/۰۱/۱۰' },
     { id: 4, name: 'امیر صادقی', email: 'amir.s@example.com', role: 'کاربر عادی', status: 'مسدود', ordersCount: 0, registered: '۱۴۰۳/۰۶/۰۱' }
+  ],
+
+  // داده‌های دقیق فروش ماهانه برای کامپوننت نمودار D3
+  monthlySales: [
+    { month: 'فروردین', monthIndex: 1, revenue: 32000000, orders: 14, growth: 0 },
+    { month: 'اردیبهشت', monthIndex: 2, revenue: 45000000, orders: 19, growth: 40.6 },
+    { month: 'خرداد', monthIndex: 3, revenue: 38500000, orders: 16, growth: -14.4 },
+    { month: 'تیر', monthIndex: 4, revenue: 52000000, orders: 22, growth: 35.1 },
+    { month: 'مرداد', monthIndex: 5, revenue: 48000000, orders: 20, growth: -7.7 },
+    { month: 'شهریور', monthIndex: 6, revenue: 64500000, orders: 27, growth: 34.4 },
+    { month: 'مهر', monthIndex: 7, revenue: 84200000, orders: 35, growth: 30.5 },
+    { month: 'آبان', monthIndex: 8, revenue: 78000000, orders: 32, growth: -7.4 },
+    { month: 'آذر', monthIndex: 9, revenue: 91500000, orders: 39, growth: 17.3 },
+    { month: 'دی', monthIndex: 10, revenue: 86000000, orders: 36, growth: -6.0 },
+    { month: 'بهمن', monthIndex: 11, revenue: 104000000, orders: 44, growth: 20.9 },
+    { month: 'اسفند', monthIndex: 12, revenue: 138000000, orders: 58, growth: 32.7 }
   ]
 };

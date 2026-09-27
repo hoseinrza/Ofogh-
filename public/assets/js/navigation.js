@@ -6,6 +6,7 @@ window.Navigation = {
   init() {
     this.setupMobileDrawer();
     this.setupDropdowns();
+    this.setupPanelsDropdown();
     this.highlightActiveLinks();
   },
 
@@ -38,6 +39,65 @@ window.Navigation = {
     }
   },
 
+  setupPanelsDropdown() {
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('#panels-dropdown-trigger, [data-toggle="panels-dropdown"]');
+      const allPanelsDropdowns = document.querySelectorAll('.header-panels-dropdown');
+
+      if (trigger) {
+        e.preventDefault();
+        e.stopPropagation();
+        const wrapper = trigger.closest('.header-panels-dropdown');
+        if (!wrapper) return;
+
+        const isOpen = wrapper.classList.contains('is-open');
+        // Close others
+        allPanelsDropdowns.forEach(d => {
+          d.classList.remove('is-open');
+          const t = d.querySelector('.btn-panels-trigger');
+          if (t) t.setAttribute('aria-expanded', 'false');
+        });
+
+        if (!isOpen) {
+          wrapper.classList.add('is-open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      } else if (!e.target.closest('.panels-dropdown-menu')) {
+        // Outside click
+        allPanelsDropdowns.forEach(d => {
+          d.classList.remove('is-open');
+          const t = d.querySelector('.btn-panels-trigger');
+          if (t) t.setAttribute('aria-expanded', 'false');
+        });
+      }
+    });
+
+    // Close on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const openDropdowns = document.querySelectorAll('.header-panels-dropdown.is-open');
+        openDropdowns.forEach(d => {
+          d.classList.remove('is-open');
+          const t = d.querySelector('.btn-panels-trigger');
+          if (t) t.setAttribute('aria-expanded', 'false');
+        });
+      }
+    });
+
+    // Quick logout action
+    document.addEventListener('click', (e) => {
+      const logoutBtn = e.target.closest('#panels-logout-btn');
+      if (logoutBtn) {
+        e.preventDefault();
+        const openDropdowns = document.querySelectorAll('.header-panels-dropdown.is-open');
+        openDropdowns.forEach(d => d.classList.remove('is-open'));
+        if (window.Toast) {
+          window.Toast.show('با موفقیت از حساب کاربری خارج شدید.', 'info');
+        }
+      }
+    });
+  },
+
   setupDropdowns() {
     document.addEventListener('click', (e) => {
       const toggle = e.target.closest('[data-toggle="dropdown"]');
@@ -63,13 +123,18 @@ window.Navigation = {
   },
 
   highlightActiveLinks() {
-    const path = window.location.pathname;
+    const currentPath = window.location.pathname;
+    const currentSearch = window.location.search;
+    const fullCurrent = currentPath + currentSearch;
     const links = document.querySelectorAll('.nav-link, .sidebar-link, .mobile-nav-item');
 
     links.forEach(link => {
       const href = link.getAttribute('href');
-      if (!href) return;
-      if (href === path || (href !== '/' && href !== '/index.html' && path.includes(href))) {
+      if (!href || href === '#' || href.startsWith('javascript:')) return;
+
+      if (href === fullCurrent || href === currentPath) {
+        link.classList.add('active');
+      } else if (href !== '/' && href !== '/index.html' && href.split('?')[0] === currentPath && currentSearch.includes(href.split('?')[1] || '')) {
         link.classList.add('active');
       }
     });
