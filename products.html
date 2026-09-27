@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>کاتالوگ و لیست محصولات | فروشگاه مدرن افق</title>
+  <meta name="description" content="مشاهده و مقایسه انواع ملزومات میز کار، نورپردازی، تجهیزات صوتی و لوازم طراحی با فیلتر قیمت و دسته‌بندی.">
+
+  <!-- CSS Architecture -->
+  <link rel="stylesheet" href="/assets/css/reset.css">
+  <link rel="stylesheet" href="/assets/css/variables.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/layout.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/forms.css">
+  <link rel="stylesheet" href="/assets/css/utilities.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/pages.css">
+</head>
+<body class="has-bottom-nav">
+
+  <!-- Site Header -->
+  <header class="site-header">
+    <div class="container">
+      <a href="/index.html" class="brand-wordmark">
+        <span>افق</span><span class="brand-dot">.</span><span style="font-weight:400; font-size:16px; color:var(--color-text-muted);">استور</span>
+      </a>
+
+      <nav class="main-nav">
+        <a href="/index.html" class="nav-link">صفحه اصلی</a>
+        <a href="/products.html" class="nav-link active">محصولات</a>
+        <a href="/products.html?category=workspace" class="nav-link">میز کار</a>
+        <a href="/products.html?category=lighting" class="nav-link">روشنایی</a>
+        <a href="/products.html?category=audio" class="nav-link">صوتی</a>
+        <a href="/account/index.html" class="nav-link">حساب کاربری</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn mobile-menu-btn" aria-label="منو">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        </button>
+
+        <a href="/search.html" class="icon-btn" aria-label="جستجو">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </a>
+
+        <button type="button" class="icon-btn" data-action="open-cart-drawer" aria-label="سبد خرید">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span class="badge-counter cart-count-badge" style="display:none;">۰</span>
+        </button>
+
+        <a href="/login.html" class="btn btn-outline btn-sm desktop-only">ورود / حساب</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content" style="padding-top: var(--space-8);">
+    <div class="container">
+      <!-- Breadcrumbs -->
+      <nav class="breadcrumbs" aria-label="موقعیت فعلی">
+        <div class="breadcrumb-item"><a href="/index.html">خانه</a></div>
+        <span class="breadcrumb-separator">/</span>
+        <div class="breadcrumb-item" style="color:var(--color-text-main); font-weight:600;">کاتالوگ محصولات</div>
+      </nav>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-6);">
+        <div>
+          <h1 style="font-size:var(--text-3xl);">کاتالوگ ملزومات مدرن</h1>
+          <p style="font-size:var(--text-xs); color:var(--color-text-muted); margin-top:4px;">تعداد کل: <span id="catalog-total-count">...</span></p>
+        </div>
+      </div>
+
+      <!-- Catalog Layout (Sidebar Filters + Main Products Grid) -->
+      <div class="catalog-layout">
+        <!-- Filters Sidebar -->
+        <aside class="filters-sidebar">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-5);">
+            <h3 style="font-size:var(--text-base); font-weight:700;">فیلترها</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="reset-filters-btn" style="padding:0; color:var(--color-text-muted);">پاکسازی</button>
+          </div>
+
+          <!-- فیلتر جستجو -->
+          <div class="filter-section">
+            <label class="filter-title" for="catalog-search-input">جستجوی عنوان</label>
+            <input type="text" id="catalog-search-input" class="form-input" placeholder="مثلاً: هدفون، کیبورد...">
+          </div>
+
+          <!-- فیلتر دسته‌بندی -->
+          <div class="filter-section">
+            <span class="filter-title">دسته‌بندی</span>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <label class="form-check">
+                <input type="radio" name="filter-category" value="all" checked>
+                <span>همه دسته‌ها</span>
+              </label>
+              <label class="form-check">
+                <input type="radio" name="filter-category" value="workspace">
+                <span>ملزومات میز کار</span>
+              </label>
+              <label class="form-check">
+                <input type="radio" name="filter-category" value="lighting">
+                <span>روشنایی و آباژور</span>
+              </label>
+              <label class="form-check">
+                <input type="radio" name="filter-category" value="audio">
+                <span>هدفون و صدا</span>
+              </label>
+              <label class="form-check">
+                <input type="radio" name="filter-category" value="stationery">
+                <span>نوشت‌افزار چرمی</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- فیلتر محدوده قیمت -->
+          <div class="filter-section">
+            <div class="filter-title">
+              <span>حداکثر قیمت</span>
+              <span id="filter-price-display" style="font-size:var(--text-xs); color:var(--color-primary); font-weight:600;">تا ۱۰,۰۰۰,۰۰۰ تومان</span>
+            </div>
+            <input type="range" id="filter-price-range" min="500000" max="10000000" step="250000" value="10000000" style="width:100%; accent-color:var(--color-primary); cursor:pointer;">
+          </div>
+
+          <!-- فقط کالاهای موجود -->
+          <div class="filter-section">
+            <label class="form-check">
+              <input type="checkbox" id="filter-instock">
+              <span>فقط کالاهای موجود در انبار</span>
+            </label>
+          </div>
+        </aside>
+
+        <!-- Main Products Column -->
+        <div>
+          <!-- Sort Bar -->
+          <div class="sort-bar">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-weight:600; color:var(--color-text-secondary);">مرتب‌سازی:</span>
+              <div class="sort-options">
+                <button type="button" class="sort-btn active" data-sort="default">پیش‌فرض</button>
+                <button type="button" class="sort-btn" data-sort="price-asc">ارزان‌ترین</button>
+                <button type="button" class="sort-btn" data-sort="price-desc">گران‌ترین</button>
+                <button type="button" class="sort-btn" data-sort="popular">محبوب‌ترین</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Products Grid -->
+          <div class="grid grid-cols-3" id="catalog-products-grid">
+            <!-- با filters.js بارگذاری می‌شود -->
+          </div>
+
+          <!-- Pagination -->
+          <div class="pagination" id="catalog-pagination">
+            <!-- با filters.js تولید می‌شود -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <div>© کلیه حقوق این وب‌سایت متعلق به «فروشگاه افق» می‌باشد.</div>
+        <div style="color:var(--color-primary-border); font-size:11px;">آماده اتصال به PHP خام (GET/POST endpoints)</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav">
+    <a href="/index.html" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>خانه</span>
+    </a>
+    <a href="/products.html" class="mobile-nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      <span>محصولات</span>
+    </a>
+    <button type="button" class="mobile-nav-item" data-action="open-cart-drawer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+      <span>سبد خرید</span>
+      <span class="badge-counter cart-count-badge" style="display:none; position:absolute; top:2px; left:12px;">۰</span>
+    </button>
+    <a href="/account/index.html" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>حساب من</span>
+    </a>
+  </nav>
+
+  <!-- Scripts -->
+  <script src="/data/mock-data.js"></script>
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/toast.js"></script>
+  <script src="/assets/js/modal.js"></script>
+  <script src="/assets/js/navigation.js"></script>
+  <script src="/assets/js/cart.js"></script>
+  <script src="/assets/js/forms.js"></script>
+  <script src="/assets/js/products.js"></script>
+  <script src="/assets/js/filters.js"></script>
+  <script src="/assets/js/search.js"></script>
+  <script src="/assets/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.CatalogFilters.init();
+    });
+  </script>
+</body>
+</html>

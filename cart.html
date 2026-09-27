@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سبد خرید شما | فروشگاه مدرن افق</title>
+
+  <!-- CSS Architecture -->
+  <link rel="stylesheet" href="/assets/css/reset.css">
+  <link rel="stylesheet" href="/assets/css/variables.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/layout.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/forms.css">
+  <link rel="stylesheet" href="/assets/css/utilities.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/pages.css">
+</head>
+<body class="has-bottom-nav">
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container">
+      <a href="/index.html" class="brand-wordmark">
+        <span>افق</span><span class="brand-dot">.</span><span style="font-weight:400; font-size:16px; color:var(--color-text-muted);">استور</span>
+      </a>
+
+      <nav class="main-nav">
+        <a href="/index.html" class="nav-link">صفحه اصلی</a>
+        <a href="/products.html" class="nav-link">محصولات</a>
+        <a href="/account/index.html" class="nav-link">حساب کاربری</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" data-action="open-cart-drawer" aria-label="سبد خرید">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span class="badge-counter cart-count-badge" style="display:none;">۰</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content" style="padding-top: var(--space-8);">
+    <div class="container">
+      <!-- Breadcrumbs -->
+      <nav class="breadcrumbs">
+        <div class="breadcrumb-item"><a href="/index.html">خانه</a></div>
+        <span class="breadcrumb-separator">/</span>
+        <div class="breadcrumb-item" style="color:var(--color-text-main); font-weight:600;">سبد خرید</div>
+      </nav>
+
+      <h1 style="font-size:var(--text-3xl); margin-bottom:var(--space-8);">سبد خرید شما</h1>
+
+      <!-- Empty Cart State -->
+      <div id="cart-empty-view" class="card" style="display:none; text-align:center; padding:var(--space-16) var(--space-4);">
+        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+        <h3 class="empty-title">سبد خرید شما در حال حاضر خالی است</h3>
+        <p class="empty-desc">برای افزودن کالاها، می‌توانید از کاتالوگ محصولات دیدن کنید.</p>
+        <a href="/products.html" class="btn btn-primary btn-sm">مشاهده فروشگاه و خرید کالا</a>
+      </div>
+
+      <!-- Full Cart Layout -->
+      <div id="cart-full-view" class="cart-layout">
+        <!-- Items List Column -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:16px; border-bottom:1px solid var(--color-border); margin-bottom:12px;">
+            <h3 style="font-size:var(--text-base); font-weight:700;">اقلام موجود در سبد</h3>
+            <span style="font-size:var(--text-xs); color:var(--color-text-muted);">قیمت‌ها بر حسب تومان می‌باشد</span>
+          </div>
+
+          <div id="cart-page-items">
+            <!-- با cart.js به صورت پویا پر می‌شود -->
+          </div>
+
+          <!-- Coupon Box -->
+          <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--color-border); display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+            <div style="font-size:var(--text-sm); font-weight:600;">کد تخفیف دارید؟</div>
+            <div style="display:flex; gap:8px; max-width:320px; width:100%;">
+              <input type="text" id="coupon-input" class="form-input" placeholder="مثال: NOWRUZ یا PHP2026">
+              <button type="button" class="btn btn-outline btn-sm" id="apply-coupon-btn">اعمال</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Column -->
+        <div class="cart-summary-box">
+          <h3 style="font-size:var(--text-base); font-weight:700; margin-bottom:16px;">خلاصه سفارش</h3>
+
+          <div class="summary-row">
+            <span>مجموع قیمت کالاها:</span>
+            <span id="cart-subtotal" class="font-tabular font-semibold">۰ تومان</span>
+          </div>
+
+          <div class="summary-row">
+            <span>سود شما از خرید (تخفیف):</span>
+            <span id="cart-discount" class="font-tabular" style="color:var(--color-success);">۰ تومان</span>
+          </div>
+
+          <div class="summary-row">
+            <span>هزینه بسته‌بندی و ارسال:</span>
+            <span id="cart-shipping" class="font-tabular font-semibold">رایگان</span>
+          </div>
+
+          <div class="summary-row total-row">
+            <span>مبلغ قابل پرداخت:</span>
+            <span id="cart-final-total" class="font-tabular" style="color:var(--color-primary);">۰ تومان</span>
+          </div>
+
+          <div style="margin-top:24px;">
+            <a href="/checkout.html" class="btn btn-primary btn-block">
+              ادامه و ثبت سفارش ←
+            </a>
+          </div>
+
+          <div style="margin-top:16px; font-size:var(--text-xs); color:var(--color-text-muted); text-align:center; line-height:1.6;">
+            کالاهای موجود در سبد خرید رزرو قطعی نشده‌اند؛ برای نهایی شدن خرید مراحل بعدی را تکمیل نمایید.
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <div>© کلیه حقوق این وب‌سایت متعلق به «فروشگاه افق» می‌باشد.</div>
+        <div style="color:var(--color-primary-border); font-size:11px;">صفحه سبد خرید (آماده برای مدیریت سشن PHP در cart.php)</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/data/mock-data.js"></script>
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/toast.js"></script>
+  <script src="/assets/js/modal.js"></script>
+  <script src="/assets/js/navigation.js"></script>
+  <script src="/assets/js/cart.js"></script>
+  <script src="/assets/js/forms.js"></script>
+  <script src="/assets/js/app.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.Cart.renderCartPage();
+
+      const couponBtn = document.getElementById('apply-coupon-btn');
+      const couponInput = document.getElementById('coupon-input');
+      if (couponBtn && couponInput) {
+        couponBtn.onclick = () => {
+          window.Cart.applyCouponCode(couponInput.value);
+        };
+      }
+    });
+  </script>
+</body>
+</html>

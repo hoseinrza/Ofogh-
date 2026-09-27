@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>جزئیات کالا | فروشگاه مدرن افق</title>
+
+  <!-- CSS Architecture -->
+  <link rel="stylesheet" href="/assets/css/reset.css">
+  <link rel="stylesheet" href="/assets/css/variables.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/layout.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/forms.css">
+  <link rel="stylesheet" href="/assets/css/utilities.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/pages.css">
+</head>
+<body class="has-bottom-nav">
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container">
+      <a href="/index.html" class="brand-wordmark">
+        <span>افق</span><span class="brand-dot">.</span><span style="font-weight:400; font-size:16px; color:var(--color-text-muted);">استور</span>
+      </a>
+
+      <nav class="main-nav">
+        <a href="/index.html" class="nav-link">صفحه اصلی</a>
+        <a href="/products.html" class="nav-link active">محصولات</a>
+        <a href="/account/index.html" class="nav-link">حساب کاربری</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" data-action="open-cart-drawer" aria-label="سبد خرید">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span class="badge-counter cart-count-badge" style="display:none;">۰</span>
+        </button>
+        <a href="/login.html" class="btn btn-outline btn-sm desktop-only">ورود</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content" style="padding-top: var(--space-8);">
+    <div class="container">
+      <!-- Breadcrumbs -->
+      <nav class="breadcrumbs">
+        <div class="breadcrumb-item"><a href="/index.html">خانه</a></div>
+        <span class="breadcrumb-separator">/</span>
+        <div class="breadcrumb-item"><a href="/products.html">محصولات</a></div>
+        <span class="breadcrumb-separator">/</span>
+        <div class="breadcrumb-item" id="pdp-breadcrumb-name" style="color:var(--color-text-main); font-weight:600;">...</div>
+      </nav>
+
+      <!-- Main PDP Grid -->
+      <div class="pdp-grid" id="pdp-content-area">
+        <!-- Gallery Column -->
+        <div class="pdp-gallery">
+          <div class="pdp-main-image">
+            <img id="pdp-main-image-el" src="" alt="تصویر اصلی کالا">
+          </div>
+          <div class="pdp-thumbs" id="pdp-thumbs-container">
+            <!-- با جاوااسکریپت پر می‌شود -->
+          </div>
+        </div>
+
+        <!-- Purchase & Details Column -->
+        <div>
+          <div class="pdp-purchase-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <span id="pdp-category-name" style="font-size:var(--text-xs); color:var(--color-primary); font-weight:700;">دسته‌بندی</span>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="icon-btn" id="pdp-wish-btn" aria-label="نشان کردن">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                </button>
+                <button type="button" class="icon-btn" onclick="navigator.clipboard.writeText(window.location.href); window.Toast.success('لینک کالا کپی شد');" aria-label="اشتراک‌گذاری">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <h1 id="pdp-title" style="font-size:var(--text-2xl); font-weight:800; line-height:1.35; margin-bottom:12px;">...</h1>
+
+            <div style="display:flex; align-items:center; gap:12px; font-size:var(--text-xs); color:var(--color-text-muted); margin-bottom:24px;">
+              <span id="pdp-rating">⭐ ۴.۸</span>
+              <span class="dot">·</span>
+              <span id="pdp-reviews-count">۳۴ نظر ثبت‌شده</span>
+              <span class="dot">·</span>
+              <span id="pdp-stock-status" style="color:var(--color-success); font-weight:600;">موجود در انبار</span>
+            </div>
+
+            <!-- Price Box -->
+            <div style="background:var(--color-surface-subtle); padding:16px; border-radius:var(--radius-md); margin-bottom:24px; display:flex; justify-content:space-between; align-items:baseline;">
+              <span style="font-size:var(--text-sm); color:var(--color-text-secondary);">قیمت مصرف‌کننده:</span>
+              <div style="display:flex; align-items:baseline; gap:6px;">
+                <span id="pdp-old-price" style="font-size:var(--text-sm); text-decoration:line-through; color:var(--color-text-muted);"></span>
+                <span id="pdp-price" style="font-size:var(--text-2xl); font-weight:800; color:var(--color-text-main);">...</span>
+                <span style="font-size:var(--text-xs); color:var(--color-text-muted);">تومان</span>
+              </div>
+            </div>
+
+            <p id="pdp-short-desc" style="font-size:var(--text-sm); line-height:1.8; color:var(--color-text-secondary); margin-bottom:28px;">
+              ...
+            </p>
+
+            <!-- Quantity & Buy Action -->
+            <div style="display:flex; gap:16px; align-items:center; margin-bottom:24px;">
+              <div class="qty-stepper">
+                <button type="button" class="qty-btn" id="pdp-qty-minus">-</button>
+                <input type="text" class="qty-input" id="pdp-qty-input" value="۱" readonly>
+                <button type="button" class="qty-btn" id="pdp-qty-plus">+</button>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-block" id="pdp-add-btn" style="flex:1;">
+                افزودن به سبد خرید
+              </button>
+            </div>
+
+            <!-- Trust features -->
+            <div style="border-top:1px solid var(--color-border); padding-top:20px; display:flex; flex-direction:column; gap:10px; font-size:var(--text-xs); color:var(--color-text-secondary);">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="color:var(--color-success); font-size:16px;">✔</span>
+                <span>ضمانت اصالت و سلامت فیزیکی افق</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="color:var(--color-primary); font-size:16px;">🚚</span>
+                <span>ارسال رایگان برای خریدهای بالای ۳ میلیون تومان</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="color:var(--color-accent); font-size:16px;">🔄</span>
+                <span>۷ روز مهلت تعویض بدون قید و شرط</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Information Tabs (Description, Specs, Reviews) -->
+      <section style="margin-bottom: var(--space-16);">
+        <div class="tabs-nav">
+          <button type="button" class="tab-btn active" data-tab="tab-desc">توضیحات و نقد تخصصی</button>
+          <button type="button" class="tab-btn" data-tab="tab-specs">مشخصات فنی</button>
+          <button type="button" class="tab-btn" data-tab="tab-reviews">دیدگاه کاربران (۳)</button>
+        </div>
+
+        <div class="tab-content">
+          <!-- تب توضیحات -->
+          <div class="tab-pane active" id="tab-desc">
+            <div class="card" style="line-height:2; font-size:var(--text-sm);">
+              <h3 style="font-size:var(--text-lg); margin-bottom:12px;">طراحی اصیل، تجربه کاربری بی‌بدیل</h3>
+              <p style="margin-bottom:16px;" id="pdp-full-desc">
+                این محصول حاصل بازطراحی متوازن کارایی و زیبایی‌شناسی مدرن است. استفاده از مواد اولیه استاندارد بین‌المللی متضمن عمر مفید و استقامت محصول در سال‌های متمادی است.
+              </p>
+              <p>
+                تمامی خطوط اتصال، پوشش‌های مات ضد لک و کلیدهای کنترل با دقت میلی‌متری جانمایی شده‌اند تا بیشترین هماهنگی را با سبک زندگی مینیمال خلق کنند.
+              </p>
+            </div>
+          </div>
+
+          <!-- تب مشخصات فنی -->
+          <div class="tab-pane" id="tab-specs">
+            <div class="card" id="pdp-specs-table">
+              <!-- با مشخصات کالا پر می‌شود -->
+            </div>
+          </div>
+
+          <!-- تب دیدگاه‌ها -->
+          <div class="tab-pane" id="tab-reviews">
+            <div style="display:grid; grid-template-columns:1fr 1.2fr; gap:var(--space-8);">
+              <!-- فرم ثبت نظر جدید -->
+              <div class="card">
+                <h4 style="font-size:var(--text-base); font-weight:700; margin-bottom:16px;">ثبت دیدگاه جدید</h4>
+                <form data-validate data-success-msg="دیدگاه شما پس از بررسی تایید و نمایش داده خواهد شد">
+                  <div class="form-group">
+                    <label class="form-label">امتیاز شما</label>
+                    <select class="form-select" required>
+                      <option value="5">۵ ستاره (عالی و بی‌نقص)</option>
+                      <option value="4">۴ ستاره (بسیار خوب)</option>
+                      <option value="3">۳ ستاره (معمولی)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">نام و نام خانوادگی</label>
+                    <input type="text" class="form-input" required placeholder="مثلاً: علیرضا محمدی">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">متن نظر</label>
+                    <textarea class="form-textarea" rows="4" required placeholder="تجربه استفاده خود را بنویسید..."></textarea>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-sm btn-block">ثبت نظر</button>
+                </form>
+              </div>
+
+              <!-- لیست نظرات قبلی -->
+              <div style="display:flex; flex-direction:column; gap:16px;" id="pdp-reviews-list">
+                <!-- نظرات ماک بارگذاری می‌شود -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Related Products -->
+      <section style="margin-bottom: var(--space-16);">
+        <h2 style="font-size:var(--text-xl); margin-bottom:var(--space-6);">کالاهای مرتبط و پیشنهادی</h2>
+        <div class="grid grid-cols-4" id="pdp-related-grid">
+          <!-- کارت‌ها -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <div>© کلیه حقوق این وب‌سایت متعلق به «فروشگاه افق» می‌باشد.</div>
+        <div style="color:var(--color-primary-border); font-size:11px;">صفحه تکی کالا (آماده اتصال به product.php?id=...)</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/data/mock-data.js"></script>
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/toast.js"></script>
+  <script src="/assets/js/modal.js"></script>
+  <script src="/assets/js/navigation.js"></script>
+  <script src="/assets/js/cart.js"></script>
+  <script src="/assets/js/forms.js"></script>
+  <script src="/assets/js/products.js"></script>
+  <script src="/assets/js/search.js"></script>
+  <script src="/assets/js/app.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const prodId = urlParams.get('id') || '1';
+
+      const res = await window.APIService.getProduct(prodId);
+      const p = res.data || window.MOCK_DATA.products[0];
+
+      // نام در صفحه و تایتل
+      document.title = `${p.name} | فروشگاه مدرن افق`;
+      document.getElementById('pdp-breadcrumb-name').textContent = p.name;
+      document.getElementById('pdp-title').textContent = p.name;
+      document.getElementById('pdp-category-name').textContent = p.categoryName;
+      document.getElementById('pdp-rating').textContent = `⭐ ${window.toPersianDigits(p.rating)}`;
+      document.getElementById('pdp-reviews-count').textContent = `${window.toPersianDigits(p.reviewsCount)} نظر خریداران`;
+      document.getElementById('pdp-price').textContent = window.toPersianDigits(p.price.toLocaleString());
+      document.getElementById('pdp-short-desc').textContent = p.description;
+      document.getElementById('pdp-full-desc').textContent = p.description;
+
+      if (p.oldPrice && p.oldPrice > p.price) {
+        document.getElementById('pdp-old-price').textContent = `${window.toPersianDigits(p.oldPrice.toLocaleString())} تومان`;
+      }
+
+      // گالری
+      const mainImg = document.getElementById('pdp-main-image-el');
+      mainImg.src = p.image;
+
+      const thumbsContainer = document.getElementById('pdp-thumbs-container');
+      const allImgs = p.images && p.images.length ? p.images : [p.image];
+      thumbsContainer.innerHTML = allImgs.map((img, i) => `
+        <div class="pdp-thumb-item ${i === 0 ? 'active' : ''}" data-img-src="${img}">
+          <img src="${img}" alt="بندانگشتی">
+        </div>
+      `).join('');
+
+      // جدول مشخصات
+      const specsTable = document.getElementById('pdp-specs-table');
+      if (p.specs && p.specs.length) {
+        specsTable.innerHTML = p.specs.map(s => `
+          <div class="pdp-spec-row">
+            <span class="pdp-spec-label">${s.label}</span>
+            <span class="pdp-spec-val">${s.value}</span>
+          </div>
+        `).join('');
+      }
+
+      // نظرات
+      const reviewsList = document.getElementById('pdp-reviews-list');
+      reviewsList.innerHTML = window.MOCK_DATA.reviews.map(r => `
+        <div class="card" style="padding:16px;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <strong>${r.userName}</strong>
+            <span style="color:#f59e0b;">${'★'.repeat(r.rating)}</span>
+          </div>
+          <p style="font-size:var(--text-sm); color:var(--color-text-secondary); line-height:1.7;">${r.comment}</p>
+          <div style="font-size:var(--text-xs); color:var(--color-text-muted); margin-top:8px;">${r.date}</div>
+        </div>
+      `).join('');
+
+      // کالاهای مرتبط
+      const relatedGrid = document.getElementById('pdp-related-grid');
+      const related = window.MOCK_DATA.products.filter(item => item.id !== p.id).slice(0, 4);
+      relatedGrid.innerHTML = related.map(item => window.Products.renderCard(item)).join('');
+
+      // کنترل تعداد
+      let qty = 1;
+      const qtyInput = document.getElementById('pdp-qty-input');
+      document.getElementById('pdp-qty-plus').onclick = () => { qty++; qtyInput.value = window.toPersianDigits(qty); };
+      document.getElementById('pdp-qty-minus').onclick = () => { if (qty > 1) qty--; qtyInput.value = window.toPersianDigits(qty); };
+
+      // دکمه خرید
+      document.getElementById('pdp-add-btn').onclick = () => {
+        window.Cart.addItem(p.id, qty, document.getElementById('pdp-add-btn'));
+      };
+
+      // سوییچ تب‌ها
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.getAttribute('data-tab')).classList.add('active');
+        };
+      });
+    });
+  </script>
+</body>
+</html>

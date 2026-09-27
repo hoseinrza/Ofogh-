@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نتایج جستجو | فروشگاه مدرن افق</title>
+
+  <!-- CSS Architecture -->
+  <link rel="stylesheet" href="/assets/css/reset.css">
+  <link rel="stylesheet" href="/assets/css/variables.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/layout.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/forms.css">
+  <link rel="stylesheet" href="/assets/css/utilities.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/pages.css">
+</head>
+<body class="has-bottom-nav">
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container">
+      <a href="/index.html" class="brand-wordmark">
+        <span>افق</span><span class="brand-dot">.</span><span style="font-weight:400; font-size:16px; color:var(--color-text-muted);">استور</span>
+      </a>
+
+      <nav class="main-nav">
+        <a href="/index.html" class="nav-link">صفحه اصلی</a>
+        <a href="/products.html" class="nav-link">محصولات</a>
+        <a href="/account/index.html" class="nav-link">حساب کاربری</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" data-action="open-cart-drawer" aria-label="سبد خرید">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span class="badge-counter cart-count-badge" style="display:none;">۰</span>
+        </button>
+        <a href="/login.html" class="btn btn-outline btn-sm desktop-only">ورود</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content" style="padding-top: var(--space-8);">
+    <div class="container">
+      <!-- Search Input Area -->
+      <div style="background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-xl); padding:var(--space-8); margin-bottom:var(--space-8);">
+        <form action="/search.html" method="GET" style="display:flex; gap:12px; max-width:640px; margin:0 auto;">
+          <input type="text" name="search" id="search-page-input" class="form-input" placeholder="عبارت مورد نظر خود را تایپ کنید..." autofocus>
+          <button type="submit" class="btn btn-primary btn-sm">جستجو</button>
+        </form>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-6);">
+        <div>
+          <h1 style="font-size:var(--text-2xl);" id="search-heading">نتایج جستجو</h1>
+          <p style="font-size:var(--text-xs); color:var(--color-text-muted); margin-top:4px;" id="search-subheading">در حال بارگذاری نتایج...</p>
+        </div>
+      </div>
+
+      <!-- Results Grid -->
+      <div class="grid grid-cols-4" id="search-results-grid">
+        <!-- با جاوااسکریپت پر می‌شود -->
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <div>© کلیه حقوق این وب‌سایت متعلق به «فروشگاه افق» می‌باشد.</div>
+        <div style="color:var(--color-primary-border); font-size:11px;">صفحه جستجو (ارسال پارامتر به search.php?search=...)</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/data/mock-data.js"></script>
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/toast.js"></script>
+  <script src="/assets/js/modal.js"></script>
+  <script src="/assets/js/navigation.js"></script>
+  <script src="/assets/js/cart.js"></script>
+  <script src="/assets/js/forms.js"></script>
+  <script src="/assets/js/products.js"></script>
+  <script src="/assets/js/search.js"></script>
+  <script src="/assets/js/app.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.querySelector('form[action="/search.html"]');
+      const input = document.getElementById('search-page-input');
+      const heading = document.getElementById('search-heading');
+      const subheading = document.getElementById('search-subheading');
+      const grid = document.getElementById('search-results-grid');
+
+      // تولید کارت‌های اسکلتون لودر سازگار با چیدمان کارت محصولات
+      function renderSkeletonCards(count = 4) {
+        return Array(count).fill(0).map(() => `
+          <div class="skeleton-card" aria-hidden="true">
+            <div class="skeleton skeleton-img"></div>
+            <div style="padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+              <div class="skeleton skeleton-text" style="width: 45%; height: 12px; margin-bottom: 2px;"></div>
+              <div class="skeleton skeleton-text" style="width: 85%; height: 16px; margin-bottom: 4px;"></div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--color-border-subtle);">
+                <div class="skeleton skeleton-text" style="width: 50%; height: 18px; margin: 0;"></div>
+                <div class="skeleton" style="width: 65px; height: 32px; border-radius: var(--radius-sm);"></div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function escapeText(str) {
+        return (str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+      }
+
+      async function performSearch(query) {
+        if (!query.trim()) {
+          heading.textContent = 'جستجو در محصولات';
+          subheading.textContent = 'لطفاً نام یا مشخصه کالای مورد نظر را وارد نمایید.';
+          grid.className = 'grid grid-cols-4 results-fade-in';
+          grid.innerHTML = window.MOCK_DATA.products.slice(0, 4).map(p => window.Products.renderCard(p)).join('');
+          return;
+        }
+
+        heading.textContent = `نتایج جستجو برای: «${query}»`;
+
+        // ۱. نمایش استیت لودینگ 'searching...' با اسپینر و اسکلتون لودر
+        subheading.innerHTML = `
+          <span class="searching-pulse-text">
+            <span class="searching-spinner-inline"></span>
+            <span>در حال جستجو و ارزیابی کالاهای منطبق با «${escapeText(query)}»...</span>
+          </span>
+        `;
+        grid.className = 'grid grid-cols-4';
+        grid.innerHTML = renderSkeletonCards(4);
+
+        // واکشی داده‌ها از سرویس API به همراه تاخیر کوتاه برای نمایش طبیعی اسکلتون
+        const [res] = await Promise.all([
+          window.APIService.getProducts({ search: query }),
+          new Promise(r => setTimeout(r, 260))
+        ]);
+
+        const items = res.data || [];
+
+        // ۲. به‌روزرسانی زیرعنوان با تعداد یافته‌ها
+        subheading.textContent = `تعداد ${window.toPersianDigits(items.length)} کالا مطابق جستجوی شما یافت شد.`;
+
+        // ۳. نمایش نتیجه بدون کالا یا کارت‌های محصول با انیمیشن ملایم Fade-in
+        if (items.length === 0) {
+          grid.className = 'grid grid-cols-4 results-fade-in';
+          grid.innerHTML = `
+            <div class="empty-state" style="grid-column: 1 / -1;">
+              <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <h4 class="empty-title">کالایی یافت نشد</h4>
+              <p class="empty-desc">هیچ محصولی با عبارت «${escapeText(query)}» همخوانی نداشت. لطفاً املای کلمه را بررسی کرده یا دسته‌بندی‌ها را مشاهده نمایید.</p>
+              <a href="/products.html" class="btn btn-primary btn-sm">مشاهده همه محصولات</a>
+            </div>
+          `;
+          return;
+        }
+
+        grid.className = 'grid grid-cols-4 results-fade-in';
+        grid.innerHTML = items.map(p => window.Products.renderCard(p)).join('');
+      }
+
+      // خواندن پارامترهای آدرس صفحه
+      const params = new URLSearchParams(window.location.search);
+      const initialQuery = params.get('search') || '';
+      if (input) input.value = initialQuery;
+      performSearch(initialQuery);
+
+      // اینترسپت سابمیت فرم برای جستجوی نرم و پویا
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const query = input.value.trim();
+          const newUrl = query ? `?search=${encodeURIComponent(query)}` : window.location.pathname;
+          window.history.pushState({ search: query }, '', newUrl);
+          performSearch(query);
+        });
+      }
+
+      // پشتیبانی از دکمه‌های بازگشت/جلو مرورگر
+      window.addEventListener('popstate', (e) => {
+        const q = (e.state && e.state.search) || (new URLSearchParams(window.location.search)).get('search') || '';
+        if (input) input.value = q;
+        performSearch(q);
+      });
+    });
+  </script>
+</body>
+</html>

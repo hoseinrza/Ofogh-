@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تسویه‌حساب و ثبت نهایی سفارش | فروشگاه مدرن افق</title>
+
+  <!-- CSS Architecture -->
+  <link rel="stylesheet" href="/assets/css/reset.css">
+  <link rel="stylesheet" href="/assets/css/variables.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/layout.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/forms.css">
+  <link rel="stylesheet" href="/assets/css/utilities.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/pages.css">
+</head>
+<body class="has-bottom-nav">
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container">
+      <a href="/index.html" class="brand-wordmark">
+        <span>افق</span><span class="brand-dot">.</span><span style="font-weight:400; font-size:16px; color:var(--color-text-muted);">استور</span>
+      </a>
+
+      <div style="font-size:var(--text-xs); color:var(--color-text-muted); display:flex; align-items:center; gap:6px;">
+        <span style="color:var(--color-success);">🔒</span>
+        <span>درگاه امن پرداخت و ثبت سفارش</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content" style="padding-top: var(--space-8);">
+    <div class="container container-sm">
+      <!-- Steps Indicator -->
+      <div class="checkout-steps">
+        <div class="step-item active" id="step-nav-1">
+          <div class="step-number">۱</div>
+          <span>اطلاعات و نشانی</span>
+        </div>
+        <span style="color:var(--color-border-strong);">—</span>
+        <div class="step-item" id="step-nav-2">
+          <div class="step-number">۲</div>
+          <span>شیوه ارسال و پرداخت</span>
+        </div>
+        <span style="color:var(--color-border-strong);">—</span>
+        <div class="step-item" id="step-nav-3">
+          <div class="step-number">۳</div>
+          <span>تایید نهایی</span>
+        </div>
+      </div>
+
+      <!-- Checkout Form (Structured for RAW PHP POST handling) -->
+      <form id="checkout-form" action="/checkout.php" method="POST" data-validate>
+        <!-- Step 1: Customer & Address Information -->
+        <div class="card checkout-step-panel" id="checkout-step-1">
+          <h3 style="font-size:var(--text-lg); font-weight:700; margin-bottom:20px;">۱. اطلاعات تحویل‌گیرنده و نشانی</h3>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+            <div class="form-group">
+              <label class="form-label" for="cust-name">نام و نام خانوادگی <span class="required-star">*</span></label>
+              <input type="text" id="cust-name" name="recipient_name" class="form-input" value="مهدی عزیزی" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="cust-phone">شماره تلفن همراه <span class="required-star">*</span></label>
+              <input type="tel" id="cust-phone" name="recipient_phone" class="form-input" value="09123456789" required placeholder="0912...">
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+            <div class="form-group">
+              <label class="form-label" for="cust-province">استان <span class="required-star">*</span></label>
+              <select id="cust-province" name="province" class="form-select" required>
+                <option value="تهران" selected>تهران</option>
+                <option value="اصفهان">اصفهان</option>
+                <option value="فارس">فارس</option>
+                <option value="خراسان رضوی">خراسان رضوی</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="cust-city">شهر <span class="required-star">*</span></label>
+              <input type="text" id="cust-city" name="city" class="form-input" value="تهران" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="cust-address">نشانی دقیق پستی <span class="required-star">*</span></label>
+            <textarea id="cust-address" name="address" class="form-textarea" rows="2" required placeholder="خیابان، کوچه، پلاک، واحد...">خیابان ولیعصر، بالاتر از پارک وی، کوچه افق، پلاک ۱۲، واحد ۴</textarea>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+            <div class="form-group">
+              <label class="form-label" for="cust-postal">کد پستی (۱۰ رقمی) <span class="required-star">*</span></label>
+              <input type="text" id="cust-postal" name="postal_code" class="form-input" value="۱۹۶۸۷۱۴۵۲۳" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="cust-notes">توضیحات تکمیلی ارسال (اختیاری)</label>
+              <input type="text" id="cust-notes" name="notes" class="form-input" placeholder="مثلاً: زنگ ۴، تحویل به لابی‌من">
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; margin-top:20px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-goto-step-2">مرحله بعد: روش ارسال و پرداخت →</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Shipping & Payment Method -->
+        <div class="card checkout-step-panel" id="checkout-step-2" style="display:none;">
+          <h3 style="font-size:var(--text-lg); font-weight:700; margin-bottom:20px;">۲. شیوه ارسال و درگاه پرداخت</h3>
+
+          <div class="form-group" style="margin-bottom:24px;">
+            <label class="form-label">روش ارسال</label>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <label class="card" style="padding:14px; cursor:pointer; display:flex; align-items:center; gap:12px;">
+                <input type="radio" name="shipping_method" value="express" checked>
+                <div style="flex:1;">
+                  <div style="font-weight:600; font-size:var(--text-sm);">پیک اختصاصی افق اکسپرس (ویژه تهران)</div>
+                  <div style="font-size:var(--text-xs); color:var(--color-text-muted);">تحویل در کمتر از ۲۴ ساعت کاری با هماهنگی تلفنی</div>
+                </div>
+                <span class="font-tabular font-semibold" style="color:var(--color-primary); font-size:var(--text-sm);">رایگان</span>
+              </label>
+
+              <label class="card" style="padding:14px; cursor:pointer; display:flex; align-items:center; gap:12px;">
+                <input type="radio" name="shipping_method" value="post">
+                <div style="flex:1;">
+                  <div style="font-weight:600; font-size:var(--text-sm);">پست پیشتاز سراسری</div>
+                  <div style="font-size:var(--text-xs); color:var(--color-text-muted);">تحویل ظرف ۲ الی ۴ روز کاری همراه با کد رهگیری مرسوله</div>
+                </div>
+                <span class="font-tabular font-semibold" style="font-size:var(--text-sm);">۶۵,۰۰۰ تومان</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">درگاه و روش پرداخت</label>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <label class="card" style="padding:14px; cursor:pointer; display:flex; align-items:center; gap:12px;">
+                <input type="radio" name="payment_gateway" value="saman" checked>
+                <div style="flex:1;">
+                  <div style="font-weight:600; font-size:var(--text-sm);">درگاه اینترنتی بانک سامان (تمامی کارت‌های شتاب)</div>
+                  <div style="font-size:var(--text-xs); color:var(--color-text-muted);">اتصال مستقیم، امن و دارای بازگشت آنی تاییدیه</div>
+                </div>
+              </label>
+
+              <label class="card" style="padding:14px; cursor:pointer; display:flex; align-items:center; gap:12px;">
+                <input type="radio" name="payment_gateway" value="zarinpal">
+                <div style="flex:1;">
+                  <div style="font-weight:600; font-size:var(--text-sm);">درگاه واسط زرین‌پال</div>
+                  <div style="font-size:var(--text-xs); color:var(--color-text-muted);">پرداخت از طریق کارت‌های عضو شبکه بانکی</div>
+                </div>
+              </label>
+
+              <label class="card" style="padding:14px; cursor:pointer; display:flex; align-items:center; gap:12px;">
+                <input type="radio" name="payment_gateway" value="cod">
+                <div style="flex:1;">
+                  <div style="font-weight:600; font-size:var(--text-sm);">پرداخت در محل هنگام تحویل (کارتخوان سیار)</div>
+                  <div style="font-size:var(--text-xs); color:var(--color-text-muted);">مخصوص سفارش‌های شهر تهران</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; margin-top:20px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-backto-step-1">← بازگشت به آدرس</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-goto-step-3">مرحله بعد: بازبینی و تایید →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Review & Final Submission -->
+        <div class="card checkout-step-panel" id="checkout-step-3" style="display:none;">
+          <h3 style="font-size:var(--text-lg); font-weight:700; margin-bottom:20px;">۳. بازبینی نهایی و تایید پرداخت</h3>
+
+          <div style="background:var(--color-surface-subtle); padding:16px; border-radius:var(--radius-md); margin-bottom:20px;">
+            <div style="font-size:var(--text-xs); color:var(--color-text-muted); margin-bottom:4px;">تحویل‌گیرنده:</div>
+            <div style="font-weight:700; font-size:var(--text-sm); margin-bottom:8px;" id="review-recipient">مهدی عزیزی (09123456789)</div>
+            <div style="font-size:var(--text-xs); color:var(--color-text-muted); margin-bottom:4px;">نشانی ارسال:</div>
+            <div style="font-size:var(--text-sm); line-height:1.6;" id="review-address">تهران، خیابان ولیعصر، بالاتر از پارک وی، کوچه افق</div>
+          </div>
+
+          <div class="summary-row total-row" style="margin-bottom:20px;">
+            <span>مبلغ نهایی قابل پرداخت:</span>
+            <span id="review-final-amount" class="font-tabular font-bold" style="color:var(--color-primary); font-size:var(--text-xl);">۷,۰۰۰,۰۰۰ تومان</span>
+          </div>
+
+          <label class="form-check" style="margin-bottom:24px;">
+            <input type="checkbox" id="terms-agree" required checked>
+            <span style="font-size:var(--text-xs); color:var(--color-text-secondary);">
+              قوانین و مقررات خرید و شرایط تعویض ۷ روزه فروشگاه افق را مطالعه نموده و می‌پذیرم.
+            </span>
+          </label>
+
+          <div style="display:flex; justify-content:space-between;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-backto-step-2">← بازگشت</button>
+            <button type="submit" class="btn btn-primary btn-lg" id="btn-submit-order">
+              تایید سفارش و پرداخت 💳
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Order Confirmation / Success View -->
+      <div class="card" id="checkout-success-view" style="display:none; text-align:center; padding:var(--space-12) var(--space-6);">
+        <div style="width:64px; height:64px; border-radius:50%; background:var(--color-success-bg); color:var(--color-success); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:28px;">
+          ✓
+        </div>
+        <h2 style="font-size:var(--text-2xl); font-weight:800; color:var(--color-text-main); margin-bottom:8px;">سفارش شما با موفقیت ثبت گردید</h2>
+        <p style="font-size:var(--text-sm); color:var(--color-text-muted); margin-bottom:24px;">
+          پیامک تایید سفارش و کد رهگیری مرسوله برای شماره شما ارسال شد.
+        </p>
+
+        <div style="background:var(--color-surface-subtle); border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:20px; max-width:420px; margin:0 auto 28px; text-align:right;">
+          <div class="summary-row">
+            <span>شماره سفارش:</span>
+            <span id="confirmed-order-id" class="font-tabular font-bold" style="color:var(--color-primary);">ORD-9854</span>
+          </div>
+          <div class="summary-row">
+            <span>کد رهگیری پستی:</span>
+            <span id="confirmed-tracking" class="font-tabular font-semibold">TRK-492817</span>
+          </div>
+          <div class="summary-row">
+            <span>وضعیت:</span>
+            <span class="status-badge status-warning">در صف آماده‌سازی</span>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; justify-content:center;">
+          <a href="/account/index.html" class="btn btn-primary btn-sm">مشاهده در حساب کاربری</a>
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">چاپ فاکتور رسمی</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <div>© کلیه حقوق این وب‌سایت متعلق به «فروشگاه افق» می‌باشد.</div>
+        <div style="color:var(--color-primary-border); font-size:11px;">صفحه ثبت سفارش (آماده پردازش درخواست POST در checkout.php)</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/data/mock-data.js"></script>
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/toast.js"></script>
+  <script src="/assets/js/modal.js"></script>
+  <script src="/assets/js/navigation.js"></script>
+  <script src="/assets/js/cart.js"></script>
+  <script src="/assets/js/forms.js"></script>
+  <script src="/assets/js/app.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const step1 = document.getElementById('checkout-step-1');
+      const step2 = document.getElementById('checkout-step-2');
+      const step3 = document.getElementById('checkout-step-3');
+      const successView = document.getElementById('checkout-success-view');
+
+      const nav1 = document.getElementById('step-nav-1');
+      const nav2 = document.getElementById('step-nav-2');
+      const nav3 = document.getElementById('step-nav-3');
+
+      const totals = await window.Cart.calculateTotals();
+      const reviewFinalAmount = document.getElementById('review-final-amount');
+      if (reviewFinalAmount) {
+        reviewFinalAmount.textContent = window.formatPrice(totals.finalTotal);
+      }
+
+      // ناوبری بین مراحل
+      document.getElementById('btn-goto-step-2').onclick = () => {
+        const name = document.getElementById('cust-name').value;
+        const phone = document.getElementById('cust-phone').value;
+        const address = document.getElementById('cust-address').value;
+
+        if (!name || !phone || !address) {
+          window.Toast.error('لطفاً تمامی فیلدهای ستاره‌دار را تکمیل نمایید.');
+          return;
+        }
+
+        step1.style.display = 'none';
+        step2.style.display = 'block';
+        nav1.classList.remove('active');
+        nav1.classList.add('completed');
+        nav2.classList.add('active');
+        window.scrollTo({ top: 100, behavior: 'smooth' });
+      };
+
+      document.getElementById('btn-backto-step-1').onclick = () => {
+        step2.style.display = 'none';
+        step1.style.display = 'block';
+        nav2.classList.remove('active');
+        nav1.classList.remove('completed');
+        nav1.classList.add('active');
+      };
+
+      document.getElementById('btn-goto-step-3').onclick = () => {
+        const name = document.getElementById('cust-name').value;
+        const phone = document.getElementById('cust-phone').value;
+        const address = document.getElementById('cust-address').value;
+
+        document.getElementById('review-recipient').textContent = `${name} (${phone})`;
+        document.getElementById('review-address').textContent = address;
+
+        step2.style.display = 'none';
+        step3.style.display = 'block';
+        nav2.classList.remove('active');
+        nav2.classList.add('completed');
+        nav3.classList.add('active');
+        window.scrollTo({ top: 100, behavior: 'smooth' });
+      };
+
+      document.getElementById('btn-backto-step-2').onclick = () => {
+        step3.style.display = 'none';
+        step2.style.display = 'block';
+        nav3.classList.remove('active');
+        nav2.classList.remove('completed');
+        nav2.classList.add('active');
+      };
+
+      // ثبت نهایی فرم
+      const form = document.getElementById('checkout-form');
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('btn-submit-order');
+        submitBtn.classList.add('is-loading');
+
+        const orderData = {
+          name: document.getElementById('cust-name').value,
+          phone: document.getElementById('cust-phone').value,
+          address: document.getElementById('cust-address').value,
+          total: totals.finalTotal
+        };
+
+        const res = await window.APIService.submitCheckout(orderData);
+        submitBtn.classList.remove('is-loading');
+
+        if (res.success) {
+          form.style.display = 'none';
+          document.querySelector('.checkout-steps').style.display = 'none';
+          document.getElementById('confirmed-order-id').textContent = res.data.orderId;
+          document.getElementById('confirmed-tracking').textContent = res.data.trackingCode;
+          successView.style.display = 'block';
+          window.Toast.success(res.message);
+        }
+      };
+    });
+  </script>
+</body>
+</html>

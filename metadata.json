@@ -1,0 +1,8 @@
+{
+  "name": "Remix فروشگاه مدرن افق (قالب کامل فرانت‌اند راست‌چین برای PHP خام)",
+  "description": "سیستم جامع فرانت‌اند فروشگاه آنلاین، پنل کاربری و پنل ادمین راست‌چین با HTML5، CSS3، و Vanilla JavaScript مناسب یادگیری و اتصال به PHP خام.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

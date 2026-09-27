@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>فروشگاه مدرن افق | دیزاین، تجهیزات مدرن و لایف‌استایل مینیمال</title>
+  <meta name="description" content="فروشگاه اینترنتی افق؛ ارائه‌دهنده ملزومات مدرن میز کار، هدفون‌های استودیویی، آباژورهای دست‌ساز سرامیکی و لایف‌استایل مینیمال.">
+
+  <!-- CSS Architecture -->
+  <link rel="stylesheet" href="/assets/css/reset.css">
+  <link rel="stylesheet" href="/assets/css/variables.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/layout.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/assets/css/forms.css">
+  <link rel="stylesheet" href="/assets/css/utilities.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/pages.css">
+</head>
+<body class="has-bottom-nav">
+
+  <!-- Top Bar / Header (Zone 1: Wordmark, Zone 2: 4-6 Text Links, Zone 3: Primary Actions) -->
+  <header class="site-header">
+    <div class="container">
+      <!-- Zone 1: Wordmark -->
+      <a href="/index.html" class="brand-wordmark">
+        <span>افق</span><span class="brand-dot">.</span><span style="font-weight:400; font-size:16px; color:var(--color-text-muted);">استور</span>
+      </a>
+
+      <!-- Zone 2: Navigation Links -->
+      <nav class="main-nav">
+        <a href="/index.html" class="nav-link active">صفحه اصلی</a>
+        <a href="/products.html" class="nav-link">محصولات</a>
+        <a href="/products.html?category=workspace" class="nav-link">میز کار</a>
+        <a href="/products.html?category=lighting" class="nav-link">روشنایی</a>
+        <a href="/products.html?category=audio" class="nav-link">صوتی</a>
+        <a href="/account/index.html" class="nav-link">حساب کاربری</a>
+      </nav>
+
+      <!-- Zone 3: Header Actions -->
+      <div class="header-actions">
+        <!-- دکمه منوی موبایل -->
+        <button type="button" class="icon-btn mobile-menu-btn" aria-label="منوی سایت">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        </button>
+
+        <!-- جستجو -->
+        <a href="/search.html" class="icon-btn" aria-label="جستجو">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </a>
+
+        <!-- سبد خرید -->
+        <button type="button" class="icon-btn" data-action="open-cart-drawer" aria-label="سبد خرید">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span class="badge-counter cart-count-badge" style="display:none;">۰</span>
+        </button>
+
+        <!-- ورود یا پنل -->
+        <a href="/login.html" class="btn btn-outline btn-sm desktop-only">ورود / ثبت‌نام</a>
+        <a href="/admin/index.html" class="btn btn-ghost btn-sm desktop-only" style="font-size:12px; color:var(--color-text-muted);">پنل ادمین</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer Menu -->
+  <div class="drawer-backdrop" id="mobile-drawer">
+    <div class="drawer-panel drawer-rtl" style="max-width:320px;">
+      <div class="drawer-header">
+        <span class="brand-wordmark">افق<span class="brand-dot">.</span></span>
+        <button type="button" class="icon-btn" id="close-mobile-drawer">✕</button>
+      </div>
+      <div class="drawer-body">
+        <form action="/search.html" method="GET" style="margin-bottom:20px;">
+          <input type="text" name="search" class="form-input" placeholder="جستجوی کالا...">
+        </form>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <a href="/index.html" class="sidebar-link active">صفحه اصلی</a>
+          <a href="/products.html" class="sidebar-link">همه محصولات</a>
+          <a href="/products.html?category=workspace" class="sidebar-link">ملزومات میز کار</a>
+          <a href="/products.html?category=lighting" class="sidebar-link">روشنایی و آباژور</a>
+          <a href="/products.html?category=audio" class="sidebar-link">تجهیزات صوتی و هدفون</a>
+          <a href="/cart.html" class="sidebar-link">سبد خرید</a>
+          <a href="/account/index.html" class="sidebar-link">پنل کاربری من</a>
+          <a href="/admin/index.html" class="sidebar-link">پنل مدیریت (ادمین)</a>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <a href="/login.html" class="btn btn-primary btn-block btn-sm">حساب کاربری / ورود</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="main-content">
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <span class="hero-tagline">مجموعه دیزاین پاییز ۱۴۰۳</span>
+            <h1 class="hero-title">کیفیت و آرامش،<br>در فضای زندگی و کار شما.</h1>
+            <p class="hero-desc">
+              مجموعه‌ای دست‌چین از ملزومات ارگونومیک، تجهیزات صوتی دقیق، و روشنایی مینیمال با اصالت متریال چوب، بتن و سرامیک برای آن‌هایی که به جزئیات اهمیت می‌دهند.
+            </p>
+
+            <!-- Search Form (GET Method ready for PHP backend) -->
+            <form action="/search.html" method="GET" class="hero-search-box">
+              <input type="text" name="search" class="hero-search-input" placeholder="جستجوی نام کالا، برند یا دسته‌بندی..." required>
+              <button type="submit" class="btn btn-primary btn-sm">جستجو</button>
+            </form>
+
+            <div class="hero-trust-bar">
+              <div class="hero-trust-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <span>ارسال سریع سراسر کشور</span>
+              </div>
+              <div class="hero-trust-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>ضمانت اصالت و سلامت</span>
+              </div>
+              <div class="hero-trust-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0z"/><path d="M12 7v5l3 3"/></svg>
+                <span>۷ روز مهلت تعویض</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-image-frame">
+            <img src="/assets/images/hero_modern_lifestyle_1790508990917.jpg" alt="طراحی داخلی و لایف‌استایل مدرن افق" loading="eager">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categories Strip -->
+    <section style="padding: var(--space-8) 0; border-top:1px solid var(--color-border-subtle); border-bottom:1px solid var(--color-border-subtle); background:var(--color-surface);">
+      <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-6);">
+          <div>
+            <h2 style="font-size:var(--text-xl);">دسته‌بندی‌های برگزیده</h2>
+            <p style="font-size:var(--text-xs); color:var(--color-text-muted);">محصولات را بر اساس نیاز خود کاوش کنید</p>
+          </div>
+          <a href="/products.html" class="nav-link" style="font-size:var(--text-sm); color:var(--color-primary);">مشاهده همه ←</a>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:var(--space-4);">
+          <a href="/products.html?category=audio" class="category-card">
+            <div class="category-icon-box">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+            </div>
+            <h4 style="font-size:var(--text-sm); font-weight:700;">هدفون و صدا</h4>
+            <span style="font-size:var(--text-xs); color:var(--color-text-muted); margin-top:4px;">۲۴ محصول</span>
+          </a>
+
+          <a href="/products.html?category=lighting" class="category-card">
+            <div class="category-icon-box">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 8a6 6 0 0 0-6 6c0 2 1.5 3 2.5 4h7c1-1 2.5-2 2.5-4a6 6 0 0 0-6-6z"/></svg>
+            </div>
+            <h4 style="font-size:var(--text-sm); font-weight:700;">روشنایی و آباژور</h4>
+            <span style="font-size:var(--text-xs); color:var(--color-text-muted); margin-top:4px;">۱۸ محصول</span>
+          </a>
+
+          <a href="/products.html?category=workspace" class="category-card">
+            <div class="category-icon-box">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+            </div>
+            <h4 style="font-size:var(--text-sm); font-weight:700;">ملزومات میز کار</h4>
+            <span style="font-size:var(--text-xs); color:var(--color-text-muted); margin-top:4px;">۳۲ محصول</span>
+          </a>
+
+          <a href="/products.html?category=stationery" class="category-card">
+            <div class="category-icon-box">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg>
+            </div>
+            <h4 style="font-size:var(--text-sm); font-weight:700;">نوشت‌افزار چرمی</h4>
+            <span style="font-size:var(--text-xs); color:var(--color-text-muted); margin-top:4px;">۱۵ محصول</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Products Grid -->
+    <section style="padding: var(--space-16) 0;">
+      <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:var(--space-8);">
+          <div>
+            <span style="font-size:var(--text-xs); font-weight:700; color:var(--color-primary); letter-spacing:0.05em;">برگزیده‌های استودیو</span>
+            <h2 style="font-size:var(--text-2xl); margin-top:4px;">محصولات پرطرفدار</h2>
+          </div>
+          <a href="/products.html" class="btn btn-outline btn-sm">مشاهده کاتالوگ کامل</a>
+        </div>
+
+        <div class="grid grid-cols-4" id="home-featured-grid">
+          <!-- با جاوااسکریپت از MOCK_DATA بارگذاری می‌شود -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Promotional Editorial Story Banner -->
+    <section style="padding: var(--space-12) 0;">
+      <div class="container">
+        <div style="background: #18181b; color:#ffffff; border-radius:var(--radius-xl); overflow:hidden; display:grid; grid-template-columns:1.2fr 0.8fr; align-items:center;">
+          <div style="padding: var(--space-12);">
+            <span style="color:var(--color-primary-border); font-size:var(--text-xs); font-weight:700;">داستان برند افق</span>
+            <h2 style="font-size:var(--text-3xl); color:#ffffff; margin:12px 0 16px;">طراحی بدون شلوغی، متریال بدون سازش.</h2>
+            <p style="color:#d4d4d8; font-size:var(--text-base); margin-bottom:24px; line-height:1.8;">
+              ما باور داریم میز کار و محل زندگی شما امتداد ذهن شماست. تک‌تک محصولات ما با متریال‌های ناب نظیر چوب بلوط، برنج تراش‌خورده و سرامیک دست‌ساز تولید می‌شوند تا سال‌ها ماندگار باشند.
+            </p>
+            <div style="display:flex; gap:16px;">
+              <a href="/products.html" class="btn btn-primary btn-sm">کالکشن جدید را ببینید</a>
+              <a href="/search.html?search=سفارشی" class="btn btn-outline btn-sm" style="color:#fff; border-color:#52525b;">سفارش سازمانی</a>
+            </div>
+          </div>
+          <div style="height:100%; min-height:320px;">
+            <img src="/assets/images/banner_promotional_persian_1790509028428.jpg" alt="محصولات دست‌ساز و نوشت‌افزار برنجی" style="width:100%; height:100%; object-fit:cover;">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section style="padding: var(--space-16) 0; background:var(--color-surface);">
+      <div class="container">
+        <div style="text-align:center; max-width:600px; margin:0 auto var(--space-12);">
+          <span style="font-size:var(--text-xs); font-weight:700; color:var(--color-primary);">نظرات خریداران</span>
+          <h2 style="font-size:var(--text-2xl); margin-top:4px;">تجربه کاربران حرفه‌ای افق</h2>
+        </div>
+
+        <div class="grid grid-cols-3">
+          <div class="card">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px; color:#f59e0b;">
+              ★★★★★
+            </div>
+            <p style="font-size:var(--text-sm); line-height:1.8; margin-bottom:16px;">
+              «هدفون سایلنت Pro از نظر دقت صدا و راحتی روی گوش فوق‌العاده است. ساعت‌ها پادکست ادیت می‌کنم بدون اینکه کوچک‌ترین خستگی روی گوش ایجاد کنه.»
+            </p>
+            <div style="border-top:1px solid var(--color-border-subtle); padding-top:12px; font-size:var(--text-xs);">
+              <strong>سارا مقدسی</strong> · پادکستر و تهیه‌کننده صوت
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px; color:#f59e0b;">
+              ★★★★★
+            </div>
+            <p style="font-size:var(--text-sm); line-height:1.8; margin-bottom:16px;">
+              «کیبورد نئو ۷۵ دقیقاً همون چیزی بود که ماه‌ها دنبالش بودم. صدای سایلنت عالی برای جلسات شرکت و وزن سنگین که روی میز تکون نمی‌خوره.»
+            </p>
+            <div style="border-top:1px solid var(--color-border-subtle); padding-top:12px; font-size:var(--text-xs);">
+              <strong>کیان راد</strong> · توسعه‌دهنده فول‌استک
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px; color:#f59e0b;">
+              ★★★★★
+            </div>
+            <p style="font-size:var(--text-sm); line-height:1.8; margin-bottom:16px;">
+              «بسته‌بندی آباژور سرامیکی واقعاً لوکس بود. نور گرم و ملایمی داره که حال و هوای گوشه مطالعه من رو کاملاً عوض کرده.»
+            </p>
+            <div style="border-top:1px solid var(--color-border-subtle); padding-top:12px; font-size:var(--text-xs);">
+              <strong>نیلوفر شایان</strong> · طراح داخلی
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Accordion -->
+    <section style="padding: var(--space-12) 0;">
+      <div class="container container-sm">
+        <h2 style="font-size:var(--text-2xl); text-align:center; margin-bottom:var(--space-8);">پرسش‌های متداول</h2>
+        
+        <div class="accordion" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="accordion-item card" style="padding:16px 20px;">
+            <div class="accordion-header" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+              <h4 style="font-size:var(--text-base); font-weight:600;">سفارش‌ها چگونه و در چه زمانی ارسال می‌شوند؟</h4>
+              <span style="font-size:18px;">+</span>
+            </div>
+            <div class="accordion-content" style="padding-top:12px; font-size:var(--text-sm); color:var(--color-text-secondary); line-height:1.8;">
+              سفارش‌های شهر تهران از طریق پیک اختصاصی در کمتر از ۲۴ ساعت و سفارش‌های سایر استان‌ها توسط پست پیشتاز یا تیپاکس ظرف ۲ الی ۴ روز کاری تحویل می‌گردند.
+            </div>
+          </div>
+
+          <div class="accordion-item card" style="padding:16px 20px;">
+            <div class="accordion-header" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+              <h4 style="font-size:var(--text-base); font-weight:600;">آیا امکان پرداخت در محل (COD) وجود دارد؟</h4>
+              <span style="font-size:18px;">+</span>
+            </div>
+            <div class="accordion-content" style="padding-top:12px; font-size:var(--text-sm); color:var(--color-text-secondary); line-height:1.8;">
+              بله، برای مشتریان در شهر تهران امکان پرداخت توسط دستگاه کارتخوان همراه مامور ارسال فراهم می‌باشد.
+            </div>
+          </div>
+
+          <div class="accordion-item card" style="padding:16px 20px;">
+            <div class="accordion-header" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+              <h4 style="font-size:var(--text-base); font-weight:600;">شرایط مرجوعی کالا در صورت عدم رضایت چیست؟</h4>
+              <span style="font-size:18px;">+</span>
+            </div>
+            <div class="accordion-content" style="padding-top:12px; font-size:var(--text-sm); color:var(--color-text-secondary); line-height:1.8;">
+              تا ۷ روز کاری پس از تحویل کالا، در صورتی که پلمپ یا وضعیت اولیه کالا مخدوش نشده باشد، بدون قید و شرط کالا تعویض یا مبلغ مسترد می‌شود.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Newsletter CTA Form (PHP POST Form ready) -->
+    <section style="padding: var(--space-12) 0; background:var(--color-primary-light); border-top:1px solid var(--color-primary-border);">
+      <div class="container container-sm" style="text-align:center;">
+        <h3 style="font-size:var(--text-2xl); color:var(--color-primary); margin-bottom:8px;">عضویت در خبرنامه تخفیف‌های ویژه</h3>
+        <p style="font-size:var(--text-sm); color:var(--color-text-secondary); margin-bottom:20px;">
+          با ثبت شماره تماس یا ایمیل، کدهای تخفیف اختصاصی و معرفی مجموعه‌های فصلی را زودتر دریافت کنید.
+        </p>
+        <form action="/subscribe.php" method="POST" data-validate data-success-msg="عضویت شما در خبرنامه با موفقیت ثبت گردید" style="display:flex; gap:10px; max-width:440px; margin:0 auto;">
+          <input type="email" name="email" class="form-input" placeholder="ایمیل شما (مثلاً user@example.com)" required>
+          <button type="submit" class="btn btn-primary btn-sm">عضویت</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <span class="footer-brand">افق<span style="color:var(--color-primary);">.</span>استور</span>
+          <p class="footer-desc">
+            پلتفرم پیشرو در ارائه محصولات ارگونومیک، نورپردازی تخصصی و ملزومات کار مینیمال در ایران. طراحی شده برای اتصال بدون دردسر به بک‌اند خام PHP.
+          </p>
+          <div style="font-size:var(--text-xs); color:#71717a;">
+            تلفن پشتیبانی: ۰۲۱-۸۸۸۸۴۳۲۱ | تهران، بلوار میرداماد
+          </div>
+        </div>
+
+        <div>
+          <h4 class="footer-heading">دسترسی سریع</h4>
+          <div class="footer-links">
+            <a href="/products.html" class="footer-link">همه کالاها</a>
+            <a href="/cart.html" class="footer-link">سبد خرید</a>
+            <a href="/checkout.html" class="footer-link">تسویه‌حساب</a>
+            <a href="/account/index.html" class="footer-link">پیگیری سفارش</a>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="footer-heading">حساب و پنل‌ها</h4>
+          <div class="footer-links">
+            <a href="/login.html" class="footer-link">ورود به حساب</a>
+            <a href="/login.html?tab=register" class="footer-link">ثبت‌نام جدید</a>
+            <a href="/account/index.html" class="footer-link">داشبورد کاربری</a>
+            <a href="/admin/index.html" class="footer-link">پنل مدیریت (ادمین)</a>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="footer-heading">مجوزها و اصالت</h4>
+          <div style="display:flex; gap:12px; margin-top:8px;">
+            <div style="background:#27272a; padding:12px; border-radius:var(--radius-md); text-align:center; font-size:11px; flex:1;">
+              نماد اعتماد الکترونیکی (اینماد)
+            </div>
+            <div style="background:#27272a; padding:12px; border-radius:var(--radius-md); text-align:center; font-size:11px; flex:1;">
+              عضو اتحادیه کشوری
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>© کلیه حقوق این وب‌سایت متعلق به «فروشگاه افق» می‌باشد.</div>
+        <div style="color:var(--color-primary-border); font-size:11px;">آماده اتصال به PHP خام (PHP 8.2+)</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation (Strict 15% Viewport Cap) -->
+  <nav class="mobile-bottom-nav">
+    <a href="/index.html" class="mobile-nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>خانه</span>
+    </a>
+    <a href="/products.html" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      <span>محصولات</span>
+    </a>
+    <button type="button" class="mobile-nav-item" data-action="open-cart-drawer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+      <span>سبد خرید</span>
+      <span class="badge-counter cart-count-badge" style="display:none; position:absolute; top:2px; left:12px;">۰</span>
+    </button>
+    <a href="/account/index.html" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>حساب من</span>
+    </a>
+  </nav>
+
+  <!-- Scripts -->
+  <script src="/data/mock-data.js"></script>
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/toast.js"></script>
+  <script src="/assets/js/modal.js"></script>
+  <script src="/assets/js/navigation.js"></script>
+  <script src="/assets/js/cart.js"></script>
+  <script src="/assets/js/forms.js"></script>
+  <script src="/assets/js/products.js"></script>
+  <script src="/assets/js/search.js"></script>
+  <script src="/assets/js/app.js"></script>
+
+  <script>
+    // بارگذاری کالاهای برگزیده در صفحه اصلی
+    document.addEventListener('DOMContentLoaded', async () => {
+      const grid = document.getElementById('home-featured-grid');
+      if (grid && window.MOCK_DATA) {
+        const featured = window.MOCK_DATA.products.slice(0, 4);
+        grid.innerHTML = featured.map(p => window.Products.renderCard(p)).join('');
+      }
+    });
+  </script>
+</body>
+</html>
