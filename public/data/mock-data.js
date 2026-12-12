@@ -1,7 +1,7 @@
 /**
  * فروشگاه مدرن افق - Mock Data
  * این فایل شامل داده‌های ساختگی واقع‌گرایانه برای شبیه‌سازی محصولات، دسته‌ها، سفارش‌ها، کاربران و نظرات است.
- * در مرحله اتصال به PHP، این متغیرها مستقیماً با پاسخ‌های JSON اندپوینت‌های PHP جایگزین می‌شوند.
+ * داده‌های نمایشی برای اجرای مستقل فرانت‌اند.
  */
 
 window.MOCK_DATA = {
@@ -274,7 +274,7 @@ window.MOCK_DATA = {
 
   coupons: {
     'NOWRUZ': { discountPercent: 20, maxDiscount: 500000, label: 'تخفیف ۲۰ درصدی نوروز' },
-    'PHP2026': { discountPercent: 15, maxDiscount: 400000, label: 'تخفیف ویژه توسعه‌دهندگان PHP' },
+    'OFOGH2026': { discountPercent: 15, maxDiscount: 400000, label: 'تخفیف ویژه سال ۱۴۰۵' },
     'OFOGH': { discountAmount: 100000, label: '۱۰۰ هزار تومان تخفیف خرید اول' }
   },
 

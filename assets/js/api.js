@@ -1,7 +1,6 @@
 /**
  * فروشگاه مدرن افق - API Service Layer & Core Helpers
- * این ماژول ارتباطات فرانت‌اند با داده‌ها را مدیریت می‌کند.
- * برای اتصال به بک‌اند PHP، کافیست مقدار useMock را برابر با false قرار دهید.
+ * این ماژول داده‌های فرانت‌اند را از داده‌های شبیه‌سازی‌شده مدیریت می‌کند.
  */
 
 // توابع عمومی تبدیل اعداد و فرمت قیمت فارسی (در دسترس سراسری)
@@ -17,20 +16,9 @@ window.formatPrice = window.formatPrice || function(amount) {
   return `${window.toPersianDigits(formatted)} تومان`;
 };
 
-window.API_CONFIG = {
-  useMock: true,
-  baseUrl: '/api' // آدرس ریشه اندپوینت‌های PHP شما (مثلاً /api/products.php)
-};
-
 window.APIService = {
   // ۱. دریافت لیست محصولات با پشتیبانی از فیلتر، جستجو و مرتب‌سازی
   async getProducts(params = {}) {
-    if (!window.API_CONFIG.useMock) {
-      const query = new URLSearchParams(params).toString();
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/products.php?${query}`);
-      return await res.json();
-    }
-
     // شبیه‌سازی در حالت ماک
     await this._delay(120);
     let items = [...window.MOCK_DATA.products];
@@ -70,11 +58,6 @@ window.APIService = {
 
   // ۲. دریافت مشخصات یک محصول
   async getProduct(idOrSlug) {
-    if (!window.API_CONFIG.useMock) {
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/product.php?id=${idOrSlug}`);
-      return await res.json();
-    }
-
     await this._delay(80);
     const product = window.MOCK_DATA.products.find(p => p.id == idOrSlug || p.slug == idOrSlug);
     if (!product) return { success: false, message: 'محصول یافت نشد' };
@@ -83,11 +66,6 @@ window.APIService = {
 
   // ۳. دریافت سبد خرید
   async getCart() {
-    if (!window.API_CONFIG.useMock) {
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/cart.php`);
-      return await res.json();
-    }
-
     const stored = localStorage.getItem('ofogh_cart');
     const items = stored ? JSON.parse(stored) : [
       { id: 1, quantity: 1 },
@@ -98,15 +76,6 @@ window.APIService = {
 
   // ۴. افزودن به سبد خرید
   async addToCart(productId, qty = 1) {
-    if (!window.API_CONFIG.useMock) {
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/cart.php`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'add', productId, quantity: qty })
-      });
-      return await res.json();
-    }
-
     await this._delay(60);
     const cart = (await this.getCart()).data;
     const existing = cart.find(item => item.id == productId);
@@ -122,15 +91,6 @@ window.APIService = {
 
   // ۵. به‌روزرسانی تعداد در سبد خرید
   async updateCartItem(productId, qty) {
-    if (!window.API_CONFIG.useMock) {
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/cart.php`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'update', productId, quantity: qty })
-      });
-      return await res.json();
-    }
-
     let cart = (await this.getCart()).data;
     if (qty <= 0) {
       cart = cart.filter(item => item.id != productId);
@@ -150,15 +110,6 @@ window.APIService = {
 
   // ۷. بررسی کد تخفیف
   async applyCoupon(code) {
-    if (!window.API_CONFIG.useMock) {
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/coupon.php`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ coupon: code })
-      });
-      return await res.json();
-    }
-
     await this._delay(100);
     const cleanCode = (code || '').trim().toUpperCase();
     const coupon = window.MOCK_DATA.coupons[cleanCode];
@@ -170,15 +121,6 @@ window.APIService = {
 
   // ۸. ثبت نهایی سفارش
   async submitCheckout(orderPayload) {
-    if (!window.API_CONFIG.useMock) {
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/orders.php`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(orderPayload)
-      });
-      return await res.json();
-    }
-
     await this._delay(250);
     const newOrderId = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
     // خالی کردن سبد بعد ثبت
@@ -193,29 +135,17 @@ window.APIService = {
 
   // ۹. دریافت سفارش‌ها
   async getOrders() {
-    if (!window.API_CONFIG.useMock) {
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/orders.php`);
-      return await res.json();
-    }
     await this._delay(100);
     return { success: true, data: window.MOCK_DATA.orders };
   },
 
   // ۱۰. دریافت پروفایل کاربر
   async getUserProfile() {
-    if (!window.API_CONFIG.useMock) {
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/user.php`);
-      return await res.json();
-    }
     return { success: true, data: window.MOCK_DATA.user };
   },
 
   // ۱۱. دریافت و مدیریت دسته‌بندی‌ها (افزودن، ویرایش، حذف و کم و زیاد کردن)
   async getCategories() {
-    if (!window.API_CONFIG.useMock) {
-      const res = await fetch(`${window.API_CONFIG.baseUrl}/categories.php`);
-      return await res.json();
-    }
     await this._delay(60);
     const saved = localStorage.getItem('ofogh_categories');
     let cats = saved ? JSON.parse(saved) : (window.MOCK_DATA ? [...window.MOCK_DATA.categories] : []);
