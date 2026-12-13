@@ -20,18 +20,13 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         return Ok(Json(json!({ "success": true, "total": 0, "data": [] })));
     }
 
-    let products = Product::query()
-        .filter(Product::id.is_in(ids))
-        .get()
-        .await?;
+    let products = Product::query().filter(Product::id.is_in(ids)).get().await?;
     let categories = Category::query().get().await?;
 
     let data: Vec<Value> = products
         .iter()
         .map(|product| {
-            let category = categories
-                .iter()
-                .find(|category| category.id == product.category_id);
+            let category = categories.iter().find(|category| category.id == product.category_id);
 
             product_json(product, category)
         })
@@ -76,10 +71,7 @@ pub async fn store(
     })))
 }
 
-pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
-    Params(id): Params<i64>,
-) -> laravel::Result<NoContent> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<NoContent> {
     Favorite::query()
         .filter(Favorite::user_id.eq(user.id))
         .filter(Favorite::product_id.eq(id))

@@ -11,27 +11,15 @@ pub async fn index() -> laravel::Result<Json<Value>> {
     let revenue: i64 = orders.iter().map(|order| order.total).sum();
     let products = Product::query().count().await?;
     let users = User::query().count().await?;
-    let low_stock = Product::query()
-        .filter(Product::stock.lt(5))
-        .count()
-        .await?;
+    let low_stock = Product::query().filter(Product::stock.lt(5)).count().await?;
     let average_order = match orders.is_empty() {
         true => 0,
         false => revenue / orders.len() as i64,
     };
 
-    let processing = orders
-        .iter()
-        .filter(|order| order.status == "processing")
-        .count();
-    let delivered = orders
-        .iter()
-        .filter(|order| order.status == "delivered")
-        .count();
-    let cancelled = orders
-        .iter()
-        .filter(|order| order.status == "cancelled")
-        .count();
+    let processing = orders.iter().filter(|order| order.status == "processing").count();
+    let delivered = orders.iter().filter(|order| order.status == "delivered").count();
+    let cancelled = orders.iter().filter(|order| order.status == "cancelled").count();
 
     Ok(Json(json!({
         "success": true,
@@ -67,8 +55,7 @@ fn monthly(orders: &[Order]) -> Vec<Value> {
 
     keys.reverse();
 
-    let mut buckets: BTreeMap<String, (i64, i64)> =
-        keys.iter().map(|key| (key.clone(), (0, 0))).collect();
+    let mut buckets: BTreeMap<String, (i64, i64)> = keys.iter().map(|key| (key.clone(), (0, 0))).collect();
 
     for order in orders {
         let (year, month) = year_month(order.created_at.as_second());
@@ -99,11 +86,9 @@ fn year_month(seconds: i64) -> (i64, i64) {
     let z = days + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
     let day_of_era = z - era * 146_097;
-    let year_of_era =
-        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let year_of_era = (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
     let year = year_of_era + era * 400;
-    let day_of_year =
-        day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     let shifted_month = (5 * day_of_year + 2) / 153;
     let month = if shifted_month < 10 {
         shifted_month + 3

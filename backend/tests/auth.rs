@@ -85,10 +85,7 @@ async fn a_customer_cannot_open_the_admin_area(app: Application) {
 
     let token = response.json()["token"].as_str().unwrap().to_string();
 
-    app.get("/api/users")
-        .token(&token)
-        .await
-        .assert_forbidden();
+    app.get("/api/users").token(&token).await.assert_forbidden();
 }
 
 #[laravel::test]

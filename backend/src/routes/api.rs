@@ -3,9 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiTokens;
-use crate::http::handlers::{
-    auth, categories, coupons, favorites, orders, products, settings, stats, users,
-};
+use crate::http::handlers::{auth, categories, coupons, favorites, orders, products, settings, stats, users};
 use crate::http::middleware::ensure_admin;
 
 pub fn routes(route: &mut Router) {

@@ -66,10 +66,7 @@ pub struct UpdateCategory {
     pub icon: Option<String>,
 }
 
-pub async fn update(
-    mut category: Category,
-    Valid(input): Valid<UpdateCategory>,
-) -> laravel::Result<Json<Category>> {
+pub async fn update(mut category: Category, Valid(input): Valid<UpdateCategory>) -> laravel::Result<Json<Category>> {
     let name = input.name.unwrap_or_else(|| category.name.clone());
     let slug = input.slug.unwrap_or_else(|| category.slug.clone());
     let icon = input.icon.unwrap_or_else(|| category.icon.clone());

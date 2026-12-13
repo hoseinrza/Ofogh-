@@ -14,21 +14,11 @@ pub async fn example_middleware(request: Request, next: Next) -> Response {
 
 /// Lets only administrators through. Run it after `Authenticate::via`.
 #[middleware]
-pub async fn ensure_admin(
-    auth: Auth<User>,
-    request: Request,
-    next: Next,
-) -> laravel::Result<Response> {
-    let allowed = auth
-        .user()
-        .await?
-        .is_some_and(|user| user.is_admin());
+pub async fn ensure_admin(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+    let allowed = auth.user().await?.is_some_and(|user| user.is_admin());
 
     if !allowed {
-        return Err(laravel::abort!(
-            403,
-            "این بخش فقط برای مدیر فروشگاه است."
-        ));
+        return Err(laravel::abort!(403, "این بخش فقط برای مدیر فروشگاه است."));
     }
 
     Ok(next.run(request).await)

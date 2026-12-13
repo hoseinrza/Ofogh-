@@ -119,17 +119,11 @@ pub async fn login(Valid(input): Valid<Login>) -> laravel::Result<Json<Value>> {
     };
 
     let Some(user) = user else {
-        return Err(laravel::abort!(
-            422,
-            "ایمیل، شماره تلفن یا رمز عبور نادرست است."
-        ));
+        return Err(laravel::abort!(422, "ایمیل، شماره تلفن یا رمز عبور نادرست است."));
     };
 
     if !hash::check(&input.password, &user.password).await {
-        return Err(laravel::abort!(
-            422,
-            "ایمیل، شماره تلفن یا رمز عبور نادرست است."
-        ));
+        return Err(laravel::abort!(422, "ایمیل، شماره تلفن یا رمز عبور نادرست است."));
     }
 
     let token = issue_token(user.id).await?;
@@ -174,11 +168,7 @@ pub async fn update_profile(
 ) -> laravel::Result<Json<Value>> {
     let name = input.name.unwrap_or_else(|| user.name.clone());
     let phone = input.phone.unwrap_or_else(|| user.phone.clone().unwrap_or_default());
-    let email = input
-        .email
-        .unwrap_or_else(|| user.email.clone())
-        .trim()
-        .to_lowercase();
+    let email = input.email.unwrap_or_else(|| user.email.clone()).trim().to_lowercase();
 
     if phone.trim().is_empty() {
         return Err(laravel::abort!(422, "شماره تلفن الزامی است."));
@@ -258,10 +248,7 @@ pub struct RequestOtp {
 }
 
 /// Sends a login code through the Kavenegar SMS panel.
-pub async fn request_otp(
-    sms: Section<Kavenegar>,
-    Valid(input): Valid<RequestOtp>,
-) -> laravel::Result<Json<Value>> {
+pub async fn request_otp(sms: Section<Kavenegar>, Valid(input): Valid<RequestOtp>) -> laravel::Result<Json<Value>> {
     let phone = normalize_phone(&input.phone)?;
 
     let last = OtpCode::query()
@@ -275,16 +262,10 @@ pub async fn request_otp(
     if let Some(last) = &last
         && last.created_at > Timestamp::now() - SignedDuration::from_secs(60)
     {
-        return Err(laravel::abort!(
-            422,
-            "برای ارسال دوباره کد، ۶۰ ثانیه صبر کنید."
-        ));
+        return Err(laravel::abort!(422, "برای ارسال دوباره کد، ۶۰ ثانیه صبر کنید."));
     }
 
-    OtpCode::query()
-        .filter(OtpCode::phone.eq(&phone))
-        .delete()
-        .await?;
+    OtpCode::query().filter(OtpCode::phone.eq(&phone)).delete().await?;
 
     let code = generate_code();
     let ttl = sms.ttl.clamp(60, 600);
@@ -299,10 +280,7 @@ pub async fn request_otp(
     let delivered = match send_otp(&sms, &phone, &code).await {
         Ok(delivered) => delivered,
         Err(error) => {
-            OtpCode::query()
-                .filter(OtpCode::phone.eq(&phone))
-                .delete()
-                .await?;
+            OtpCode::query().filter(OtpCode::phone.eq(&phone)).delete().await?;
             return Err(error);
         }
     };
@@ -349,23 +327,20 @@ pub async fn verify_otp(Valid(input): Valid<VerifyOtp>) -> laravel::Result<Json<
 
     if record.expires_at < Timestamp::now() {
         record.delete().await?;
-        return Err(laravel::abort!(
-            422,
-            "کد تایید منقضی شده است. دوباره درخواست کنید."
-        ));
+        return Err(laravel::abort!(422, "کد تایید منقضی شده است. دوباره درخواست کنید."));
     }
 
     if record.attempts >= 5 {
         record.delete().await?;
-        return Err(laravel::abort!(
-            422,
-            "تعداد تلاش‌های ناموفق زیاد بود. کد تازه بگیرید."
-        ));
+        return Err(laravel::abort!(422, "تعداد تلاش‌های ناموفق زیاد بود. کد تازه بگیرید."));
     }
 
     if record.code_hash != code_hash(&phone, code) {
         record.attempts += 1;
-        update!(record { attempts: record.attempts }).await?;
+        update!(record {
+            attempts: record.attempts
+        })
+        .await?;
         return Err(laravel::abort!(422, "کد تایید نادرست است."));
     }
 
@@ -414,10 +389,7 @@ fn normalize_phone(raw: &str) -> laravel::Result<String> {
         12 if digits.starts_with("989") => format!("0{}", &digits[2..]),
         14 if digits.starts_with("00989") => format!("0{}", &digits[4..]),
         _ => {
-            return Err(laravel::abort!(
-                422,
-                "شماره موبایل معتبر نیست. نمونه: 09123456789"
-            ));
+            return Err(laravel::abort!(422, "شماره موبایل معتبر نیست. نمونه: 09123456789"));
         }
     };
 
@@ -437,11 +409,7 @@ fn code_hash(phone: &str, code: &str) -> String {
 
 /// Returns `true` when Kavenegar accepted the message, `false` in local mode.
 async fn send_otp(sms: &Kavenegar, phone: &str, code: &str) -> laravel::Result<bool> {
-    let key = sms
-        .api_key
-        .as_deref()
-        .map(str::trim)
-        .filter(|key| !key.is_empty());
+    let key = sms.api_key.as_deref().map(str::trim).filter(|key| !key.is_empty());
 
     let Some(key) = key else {
         tracing::info!(phone, code, "KAVENEGAR_API_KEY is empty; login code only logged");
@@ -473,25 +441,17 @@ async fn send_otp(sms: &Kavenegar, phone: &str, code: &str) -> laravel::Result<b
         Ok(response) => response,
         Err(error) => {
             tracing::error!(%error, "Kavenegar request failed");
-            return Err(laravel::abort!(
-                422,
-                "ارسال پیامک انجام نشد. اتصال سرور را بررسی کنید."
-            ));
+            return Err(laravel::abort!(422, "ارسال پیامک انجام نشد. اتصال سرور را بررسی کنید."));
         }
     };
 
     let body: Value = response.json().unwrap_or_else(|_| json!({}));
 
     if body["return"]["status"].as_i64() != Some(200) {
-        let message = body["return"]["message"]
-            .as_str()
-            .unwrap_or("خطای نامشخص سرویس پیامک");
+        let message = body["return"]["message"].as_str().unwrap_or("خطای نامشخص سرویس پیامک");
         tracing::error!(message, "Kavenegar rejected the SMS");
 
-        return Err(laravel::abort!(
-            422,
-            format!("ارسال پیامک انجام نشد: {message}")
-        ));
+        return Err(laravel::abort!(422, format!("ارسال پیامک انجام نشد: {message}")));
     }
 
     Ok(true)

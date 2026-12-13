@@ -29,9 +29,7 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Jso
     }
 
     if let Some(term) = filters.search.as_deref().map(str::trim).filter(|term| !term.is_empty()) {
-        query = query.filter(
-            Product::name.contains(term) | Product::description.contains(term),
-        );
+        query = query.filter(Product::name.contains(term) | Product::description.contains(term));
     }
 
     if let Some(min_price) = filters.min_price {
@@ -75,14 +73,12 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Jso
 pub async fn show(Params(key): Params<String>) -> laravel::Result<Json<Value>> {
     let product = match key.parse::<i64>() {
         Ok(id) => Product::find(id).await?,
-        Err(_) => {
-            Product::query()
-                .filter(Product::slug.eq(&key))
-                .get()
-                .await?
-                .into_iter()
-                .next()
-        }
+        Err(_) => Product::query()
+            .filter(Product::slug.eq(&key))
+            .get()
+            .await?
+            .into_iter()
+            .next(),
     };
 
     match product {
@@ -179,18 +175,24 @@ pub struct UpdateProduct {
     pub description: Option<String>,
 }
 
-pub async fn update(
-    mut product: Product,
-    Valid(input): Valid<UpdateProduct>,
-) -> laravel::Result<Json<Value>> {
-    let name = input.name.map(|name| name.trim().to_string()).unwrap_or_else(|| product.name.clone());
-    let slug = input.slug.map(|slug| slug.trim().to_lowercase()).unwrap_or_else(|| product.slug.clone());
+pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) -> laravel::Result<Json<Value>> {
+    let name = input
+        .name
+        .map(|name| name.trim().to_string())
+        .unwrap_or_else(|| product.name.clone());
+    let slug = input
+        .slug
+        .map(|slug| slug.trim().to_lowercase())
+        .unwrap_or_else(|| product.slug.clone());
     let category_id = input.category_id.unwrap_or(product.category_id);
     let price = input.price.map(|price| price.max(0)).unwrap_or(product.price);
     let stock = input.stock.map(|stock| stock.max(0)).unwrap_or(product.stock);
     let is_featured = input.is_featured.unwrap_or(product.is_featured);
     let old_price = input.old_price.or(product.old_price);
-    let image = input.image.filter(|image| !image.trim().is_empty()).unwrap_or_else(|| product.image.clone());
+    let image = input
+        .image
+        .filter(|image| !image.trim().is_empty())
+        .unwrap_or_else(|| product.image.clone());
     let description = input.description.unwrap_or_else(|| product.description.clone());
 
     let category = Category::find(category_id).await?;
@@ -273,10 +275,7 @@ async fn category_id(slug: &str) -> laravel::Result<Option<i64>> {
 async fn categories_by_id() -> laravel::Result<HashMap<i64, Category>> {
     let categories = Category::query().get().await?;
 
-    Ok(categories
-        .into_iter()
-        .map(|category| (category.id, category))
-        .collect())
+    Ok(categories.into_iter().map(|category| (category.id, category)).collect())
 }
 
 pub fn empty() -> Value {

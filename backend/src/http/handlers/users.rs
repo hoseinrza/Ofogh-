@@ -118,5 +118,7 @@ fn normal_role(role: &str) -> laravel::Result<String> {
 }
 
 fn normalize_phone(phone: Option<String>) -> Option<String> {
-    phone.map(|phone| phone.trim().to_string()).filter(|phone| !phone.is_empty())
+    phone
+        .map(|phone| phone.trim().to_string())
+        .filter(|phone| !phone.is_empty())
 }

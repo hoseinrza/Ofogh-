@@ -1,0 +1,129 @@
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000';
+const TOKEN_KEY = 'ps-pasha-token';
+
+export type ApiUser = {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: 'admin' | 'customer';
+  createdAt: string;
+};
+
+export type ApiProduct = {
+  id: number;
+  name: string;
+  slug: string;
+  category: string;
+  categoryName: string;
+  categoryId: number;
+  price: number;
+  oldPrice: number | null;
+  rating: number;
+  reviewsCount: number;
+  stock: number;
+  isFeatured: boolean;
+  image: string;
+  description: string;
+};
+
+export type ApiCategory = { id: number; name: string; slug: string; icon: string; count: number };
+
+export type ApiOrder = {
+  id: string;
+  customerName: string;
+  customerPhone: string;
+  status: string;
+  paymentMethod: string;
+  total: number;
+  subtotal: number;
+  discount: number;
+  shipping: number;
+  createdAt: string;
+  itemsCount: number;
+  items: { name: string; price: number; quantity: number }[];
+};
+
+export type ApiStats = {
+  revenue: number;
+  orders: number;
+  products: number;
+  users: number;
+  lowStock: number;
+  averageOrder: number;
+  processing: number;
+  delivered: number;
+  cancelled: number;
+  monthly: { period: string; revenue: number; orders: number }[];
+};
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function getToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string | null) {
+  if (typeof window === 'undefined') return;
+  if (token) window.localStorage.setItem(TOKEN_KEY, token);
+  else window.localStorage.removeItem(TOKEN_KEY);
+}
+
+function messageFrom(body: unknown): string {
+  if (!body || typeof body !== 'object') return 'درخواست انجام نشد.';
+
+  const data = body as { message?: unknown; errors?: Record<string, unknown> };
+  if (typeof data.message === 'string' && data.message.trim()) return data.message;
+
+  if (data.errors && typeof data.errors === 'object') {
+    const first = Object.values(data.errors)[0];
+    if (Array.isArray(first) && typeof first[0] === 'string') return first[0];
+    if (typeof first === 'string') return first;
+  }
+
+  return 'درخواست انجام نشد.';
+}
+
+export async function api<T>(
+  path: string,
+  options: { method?: string; json?: unknown } = {},
+): Promise<T> {
+  const headers = new Headers({ Accept: 'application/json' });
+  if (options.json !== undefined) headers.set('Content-Type', 'application/json');
+
+  const token = getToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.json !== undefined ? JSON.stringify(options.json) : undefined,
+      cache: 'no-store',
+    });
+  } catch {
+    throw new ApiError('اتصال به سرور برقرار نشد. بک‌اند را اجرا کنید.', 0);
+  }
+
+  const text = await response.text();
+  let body: unknown = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = null;
+    }
+  }
+
+  if (!response.ok) throw new ApiError(messageFrom(body), response.status);
+  return body as T;
+}

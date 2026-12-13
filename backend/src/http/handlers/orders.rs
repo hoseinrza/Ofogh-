@@ -49,19 +49,13 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     let ids: Vec<i64> = orders.iter().map(|order| order.id).collect();
     let items = match ids.is_empty() {
         true => Vec::new(),
-        false => OrderItem::query()
-            .filter(OrderItem::order_id.is_in(ids))
-            .get()
-            .await?,
+        false => OrderItem::query().filter(OrderItem::order_id.is_in(ids)).get().await?,
     };
 
     let data: Vec<Value> = orders
         .into_iter()
         .map(|order| {
-            let order_items: Vec<&OrderItem> = items
-                .iter()
-                .filter(|item| item.order_id == order.id)
-                .collect();
+            let order_items: Vec<&OrderItem> = items.iter().filter(|item| item.order_id == order.id).collect();
 
             let lines: Vec<Value> = order_items
                 .iter()
@@ -107,8 +101,7 @@ pub async fn store(
         Some(code) if !code.is_empty() => discount_for(code, subtotal).await?,
         _ => 0,
     };
-    let free_from =
-        settings::number_setting("free_shipping_from", DEFAULT_FREE_SHIPPING).await?;
+    let free_from = settings::number_setting("free_shipping_from", DEFAULT_FREE_SHIPPING).await?;
     let shipping_cost = settings::number_setting("shipping_cost", DEFAULT_SHIPPING_COST).await?;
     let shipping = if subtotal >= free_from { 0 } else { shipping_cost };
     let total = subtotal - discount + shipping;
@@ -176,14 +169,14 @@ pub async fn update_status(
     }
 
     let mut order = match key.parse::<i64>() {
-        Ok(id) => Order::find(id).await?,
+        Ok(id) => Order::find_or_fail(id).await?,
         Err(_) => Order::query()
             .filter(Order::order_number.eq(&key))
             .get()
             .await?
             .into_iter()
             .next()
-            .ok_or_else(|| laravel::abort!(404, "سفارش یافت نشد."))?,
+            .or_abort(404)?,
     };
 
     update!(order { status: status.clone() }).await?;
@@ -197,10 +190,7 @@ pub async fn update_status(
 
 async fn resolve_lines(lines: &[OrderLine]) -> laravel::Result<Vec<Line>> {
     let ids: Vec<i64> = lines.iter().map(|line| line.product_id).collect();
-    let products = Product::query()
-        .filter(Product::id.is_in(ids))
-        .get()
-        .await?;
+    let products = Product::query().filter(Product::id.is_in(ids)).get().await?;
 
     let mut resolved = Vec::with_capacity(lines.len());
 
@@ -209,10 +199,7 @@ async fn resolve_lines(lines: &[OrderLine]) -> laravel::Result<Vec<Line>> {
             return Err(laravel::abort!(422, "تعداد هر کالا باید حداقل یک باشد."));
         }
 
-        let product = products
-            .iter()
-            .find(|product| product.id == line.product_id)
-            .cloned();
+        let product = products.iter().find(|product| product.id == line.product_id).cloned();
 
         match product {
             Some(product) => resolved.push(Line {

@@ -29,31 +29,14 @@ pub async fn orders() -> laravel::Result<()> {
     )
     .await?;
 
-    order(
-        "ORD-9811",
-        &["neo-75-mechanical-keyboard"],
-        6_900_000,
-        user_id,
-    )
-    .await?;
+    order("ORD-9811", &["neo-75-mechanical-keyboard"], 6_900_000, user_id).await?;
 
-    order(
-        "ORD-9740",
-        &["leather-journal-brass-pen-set"],
-        1_380_000,
-        user_id,
-    )
-    .await?;
+    order("ORD-9740", &["leather-journal-brass-pen-set"], 1_380_000, user_id).await?;
 
     Ok(())
 }
 
-async fn order(
-    number: &str,
-    slugs: &[&str],
-    total: i64,
-    user_id: Option<i64>,
-) -> laravel::Result<()> {
+async fn order(number: &str, slugs: &[&str], total: i64, user_id: Option<i64>) -> laravel::Result<()> {
     let order = create!(Order {
         order_number: number,
         user_id,

@@ -1,0 +1,113 @@
+@import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Vazirmatn", ui-sans-serif, system-ui, Tahoma, sans-serif;
+  --color-night: #06060b;
+  --color-panel: #0e0f18;
+  --color-line: #22222f;
+  --color-brand: #7c5cff;
+  --color-brand-soft: #a78bfa;
+  --color-ink: #ffffff;
+  --color-surface: #14151f;
+  --color-footer: #08080e;
+  --color-accent: #22d3ee;
+  --color-ok: #34d399;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-night);
+    background-image:
+      radial-gradient(900px 420px at 85% -10%, rgba(124, 92, 255, 0.18), transparent 70%),
+      radial-gradient(700px 380px at 5% 0%, rgba(34, 211, 238, 0.10), transparent 70%);
+    background-repeat: no-repeat;
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: #fff;
+  }
+}
+
+/* Light theme: same tokens, light values. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --color-night: #f5f6fb;
+  --color-panel: #ffffff;
+  --color-line: #e3e5ef;
+  --color-brand: #6d4bff;
+  --color-brand-soft: #6242ea;
+  --color-ink: #14141c;
+  --color-surface: #eceef6;
+  --color-footer: #eef0f8;
+  --color-accent: #0e7490;
+  --color-ok: #047857;
+  --color-zinc-100: #16161d;
+  --color-zinc-200: #26262f;
+  --color-zinc-300: #3c3c48;
+  --color-zinc-400: #5b5b69;
+  --color-zinc-500: #83838f;
+  --color-zinc-600: #b0b0bd;
+}
+
+html[data-theme="light"] body {
+  background-image:
+    radial-gradient(900px 420px at 85% -10%, rgba(124, 92, 255, 0.14), transparent 70%),
+    radial-gradient(700px 380px at 5% 0%, rgba(14, 116, 144, 0.08), transparent 70%);
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .container-page {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.9rem;
+    padding: 0.75rem 1.4rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #8b6cff, #6d4bff);
+    color: #fff;
+    box-shadow: 0 10px 30px -12px rgba(124, 92, 255, 0.9);
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--color-line);
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-ink) 3%, transparent);
+  }
+
+  .btn-ghost:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 25%, transparent);
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  }
+}
