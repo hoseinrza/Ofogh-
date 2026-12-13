@@ -2,93 +2,96 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ChevronLeft, LayoutGrid } from 'lucide-react';
 import ProductCard from '@/components/product-card';
-import { categoryIcons } from '@/components/category-icons';
-import { categories, categoryName, productCount, products, type CategorySlug } from '@/lib/products';
+import { categoryIcon } from '@/components/category-icons';
+import { categoryIds, flatten, getCategories } from '@/lib/catalog';
+import { getCatalog } from '@/lib/store';
 import { fa } from '@/lib/format';
 
 export const metadata: Metadata = {
   title: 'فروشگاه | پی‌اس پاشا',
-  description: 'کنسول، دسته، هدست، بازی و اشتراک پلی‌استیشن با قیمت و گارانتی پی‌اس پاشا.',
+  description: 'فروشگاه پی اس پاشا کنسول‌های بازی، لوازم جانبی و بازی‌های اورجینال پلی‌استیشن، ایکس‌باکس و نینتندو را ارائه می‌دهد.',
 };
+
+export const revalidate = 0;
 
 type Props = { searchParams: Promise<{ cat?: string }> };
 
 export default async function ProductsPage({ searchParams }: Props) {
   const { cat } = await searchParams;
-  const active = categories.some((category) => category.slug === cat) ? (cat as CategorySlug) : null;
-  const list = active ? products.filter((product) => product.category === active) : products;
-  const activeCategory = active ? categories.find((category) => category.slug === active) : null;
+  const [tree, catalog] = await Promise.all([getCategories(), getCatalog()]);
+  const all = flatten(tree);
+  const active = cat ? all.find((category) => category.slug === cat) : undefined;
+  const parent = active?.parentId ? all.find((category) => category.id === active.parentId) : undefined;
+
+  const ids = active ? categoryIds(tree, active.slug) : [];
+  const list = active ? catalog.filter((product) => ids.includes(product.categoryId ?? -1)) : catalog;
+  const roots = [...tree].sort((a, b) => b.total - a.total);
 
   return (
-    <div className="container-page py-12">
+    <div className="container-page py-10">
       <nav className="text-xs text-zinc-500" aria-label="مسیر صفحه">
         <Link href="/" className="hover:text-ink">خانه</Link>
         <span className="mx-2">/</span>
-        {activeCategory ? (
+        <Link href="/products" className="hover:text-ink">فروشگاه</Link>
+        {active && (
           <>
-            <Link href="/products" className="hover:text-ink">فروشگاه</Link>
             <span className="mx-2">/</span>
-            <span className="text-zinc-300">{activeCategory.name}</span>
+            {parent ? (
+              <>
+                <Link href={`/products?cat=${encodeURIComponent(parent.slug)}`} className="hover:text-ink">
+                  {parent.name}
+                </Link>
+                <span className="mx-2">/</span>
+              </>
+            ) : null}
+            <span className="truncate text-zinc-300">{active.name}</span>
           </>
-        ) : (
-          <span className="text-zinc-300">فروشگاه</span>
         )}
       </nav>
 
-      <h1 className="mt-4 text-3xl font-black">{activeCategory ? activeCategory.name : 'همه محصولات'}</h1>
-      <p className="mt-2 text-sm text-zinc-500">
-        {fa(list.length)} محصول موجود. قیمت‌ها با گارانتی و پلمپ پی‌اس پاشا است.
+      <h1 className="mt-3 text-2xl font-black sm:mt-4 sm:text-3xl">{active ? active.name : 'همه محصولات'}</h1>
+      <p className="mt-2 text-xs text-zinc-500 sm:text-sm">
+        {fa(list.length)} محصول{active ? ` در ${active.name}` : ''} موجود است.
       </p>
 
-      {/* دسته‌بندی‌ها */}
-      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="mt-6 grid grid-cols-2 gap-2 sm:mt-7 sm:gap-3 lg:grid-cols-3 xl:grid-cols-5">
         <Link
           href="/products"
-          className={`flex items-center gap-3 rounded-2xl border p-4 transition ${
-            !active
-              ? 'border-brand bg-brand text-white shadow-lg shadow-brand/25'
-              : 'border-line bg-panel hover:border-brand/60'
+          aria-current={!active ? 'page' : undefined}
+          className={`flex items-center gap-2 rounded-2xl border p-3 transition sm:gap-3 sm:p-4 ${
+            !active ? 'border-brand bg-brand text-white' : 'border-line bg-panel hover:border-brand/60'
           }`}
         >
-          <span
-            className={`grid size-10 shrink-0 place-items-center rounded-xl ${
-              !active ? 'bg-white/20 text-white' : 'bg-brand/10 text-brand-soft'
-            }`}
-          >
+          <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${!active ? 'bg-white/20 text-white' : 'bg-brand/10 text-brand'}`}>
             <LayoutGrid className="size-5" />
           </span>
           <span className="min-w-0">
-            <span className="block text-sm font-bold">همه محصولات</span>
+            <span className="block truncate text-sm font-bold">همه محصولات</span>
             <span className={`mt-0.5 block text-[11px] ${!active ? 'text-white/80' : 'text-zinc-500'}`}>
-              {fa(products.length)} محصول
+              {fa(catalog.length)} محصول
             </span>
           </span>
         </Link>
 
-        {categories.map((category) => {
-          const Icon = categoryIcons[category.slug];
-          const selected = active === category.slug;
+        {roots.map((category) => {
+          const Icon = categoryIcon(category.icon);
+          const selected = active?.id === category.id || active?.parentId === category.id;
           return (
             <Link
               key={category.slug}
-              href={`/products?cat=${category.slug}`}
-              className={`flex items-center gap-3 rounded-2xl border p-4 transition ${
-                selected
-                  ? 'border-brand bg-brand text-white shadow-lg shadow-brand/25'
-                  : 'border-line bg-panel hover:border-brand/60'
+              href={`/products?cat=${encodeURIComponent(category.slug)}`}
+              aria-current={selected ? 'page' : undefined}
+              className={`flex items-center gap-2 rounded-2xl border p-3 transition sm:gap-3 sm:p-4 ${
+                selected ? 'border-brand bg-brand text-white' : 'border-line bg-panel hover:border-brand/60'
               }`}
             >
-              <span
-                className={`grid size-10 shrink-0 place-items-center rounded-xl ${
-                  selected ? 'bg-white/20 text-white' : 'bg-brand/10 text-brand-soft'
-                }`}
-              >
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${selected ? 'bg-white/20 text-white' : 'bg-brand/10 text-brand'}`}>
                 <Icon className="size-5" />
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-bold">{category.name}</span>
                 <span className={`mt-0.5 block text-[11px] ${selected ? 'text-white/80' : 'text-zinc-500'}`}>
-                  {fa(productCount(category.slug))} محصول
+                  {fa(category.total)} محصول
                 </span>
               </span>
             </Link>
@@ -96,27 +99,23 @@ export default async function ProductsPage({ searchParams }: Props) {
         })}
       </div>
 
-      {/* زیردسته‌های دسته انتخاب‌شده */}
-      {activeCategory && (
-        <section className="mt-8 rounded-2xl border border-line bg-panel/60 p-5">
-          <h2 className="text-sm font-bold">{activeCategory.name} در پی‌اس پاشا</h2>
-          <p className="mt-1 text-xs leading-6 text-zinc-500">{activeCategory.desc}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {activeCategory.links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="flex items-center gap-1 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-bold text-zinc-300 transition hover:border-brand/60 hover:text-ink"
-              >
-                {link.label}
-                <ChevronLeft className="size-3.5 text-zinc-500" />
-              </Link>
-            ))}
-          </div>
-        </section>
+      {active && active.children.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {active.children.map((child) => (
+            <Link
+              key={child.slug}
+              href={`/products?cat=${encodeURIComponent(child.slug)}`}
+              className="flex items-center gap-1 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-bold text-zinc-400 transition hover:border-brand/60 hover:text-brand"
+            >
+              {child.name}
+              <span className="text-[10px] text-zinc-600">{fa(child.total)}</span>
+              <ChevronLeft className="size-3.5" />
+            </Link>
+          ))}
+        </div>
       )}
 
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         {list.map((product) => (
           <ProductCard key={product.slug} product={product} />
         ))}
@@ -130,36 +129,6 @@ export default async function ProductsPage({ searchParams }: Props) {
           </Link>
         </div>
       )}
-
-      {/* بقیه دسته‌ها */}
-      <section className="mt-14 border-t border-line pt-8">
-        <h2 className="text-lg font-black">دسته‌های دیگر</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {categories
-            .filter((category) => category.slug !== active)
-            .map((category) => {
-              const Icon = categoryIcons[category.slug];
-              return (
-                <Link
-                  key={category.slug}
-                  href={`/products?cat=${category.slug}`}
-                  className="group flex items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4 transition hover:border-brand/60"
-                >
-                  <span className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-xl bg-brand/10 text-brand-soft transition group-hover:bg-brand group-hover:text-white">
-                      <Icon className="size-5" />
-                    </span>
-                    <span>
-                      <span className="block text-sm font-bold">{category.name}</span>
-                      <span className="mt-0.5 block text-[11px] text-zinc-500">{category.desc}</span>
-                    </span>
-                  </span>
-                  <ChevronLeft className="size-4 shrink-0 text-zinc-500 transition group-hover:text-brand-soft" />
-                </Link>
-              );
-            })}
-        </div>
-      </section>
     </div>
   );
 }

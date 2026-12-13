@@ -10,30 +10,71 @@ use crate::models::{Category, Product};
 #[serde(rename_all = "camelCase")]
 pub struct CategorySummary {
     id: i64,
+    parent_id: Option<i64>,
     name: String,
     slug: String,
     icon: String,
+    image: Option<String>,
     count: i64,
+    total: i64,
 }
 
 pub async fn index() -> laravel::Result<Json<Value>> {
     let categories = Category::query().order_by(Category::id).get().await?;
-    let mut summaries = Vec::with_capacity(categories.len());
 
-    for category in categories {
+    // Own product count per category, then roll child counts up to their parents.
+    let mut own = std::collections::HashMap::new();
+    for category in &categories {
         let count = Product::query()
             .filter(Product::category_id.eq(category.id))
             .count()
             .await? as i64;
+        own.insert(category.id, count);
+    }
 
-        summaries.push(CategorySummary {
+    let mut total: std::collections::HashMap<i64, i64> = own.clone();
+    let children: std::collections::HashMap<i64, Vec<i64>> = {
+        let mut map: std::collections::HashMap<i64, Vec<i64>> = std::collections::HashMap::new();
+        for category in &categories {
+            if let Some(parent) = category.parent_id {
+                map.entry(parent).or_default().push(category.id);
+            }
+        }
+        map
+    };
+
+    // Repeat until stable: each parent gets its own count plus all descendants.
+    for _ in 0..4 {
+        let mut changed = false;
+        for category in &categories {
+            if let Some(kids) = children.get(&category.id) {
+                let sum: i64 = kids.iter().filter_map(|id| total.get(id)).sum();
+                let own_count = own.get(&category.id).copied().unwrap_or(0);
+                let value = total.entry(category.id).or_insert(0);
+                if *value != own_count + sum {
+                    *value = own_count + sum;
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+
+    let summaries: Vec<CategorySummary> = categories
+        .into_iter()
+        .map(|category| CategorySummary {
             id: category.id,
+            parent_id: category.parent_id,
             name: category.name,
             slug: category.slug,
             icon: category.icon,
-            count,
-        });
-    }
+            image: category.image,
+            count: own.get(&category.id).copied().unwrap_or(0),
+            total: total.get(&category.id).copied().unwrap_or(0),
+        })
+        .collect();
 
     Ok(Json(json!({ "success": true, "data": summaries })))
 }

@@ -2,16 +2,23 @@ export type Product = {
   slug: string;
   name: string;
   category: CategorySlug;
+  categoryId?: number;
+  categoryName?: string;
   price: number;
   oldPrice?: number;
   rating: number;
   reviews: number;
   image: string;
+  images?: string[];
+  sku?: string;
+  createdAt?: string | null;
+  totalSales?: number;
   badge?: string;
   summary: string;
   description: string;
   specs: { label: string; value: string }[];
   inStock: boolean;
+  stock?: number;
   featured?: boolean;
 };
 

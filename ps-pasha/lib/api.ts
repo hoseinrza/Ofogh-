@@ -14,6 +14,8 @@ export type ApiProduct = {
   id: number;
   name: string;
   slug: string;
+  brand?: string | null;
+  sku?: string | null;
   category: string;
   categoryName: string;
   categoryId: number;
@@ -24,10 +26,23 @@ export type ApiProduct = {
   stock: number;
   isFeatured: boolean;
   image: string;
+  images?: string[];
   description: string;
+  specs?: { label: string; value: string }[];
+  totalSales?: number;
+  createdAt?: string | null;
 };
 
-export type ApiCategory = { id: number; name: string; slug: string; icon: string; count: number };
+export type ApiCategory = {
+  id: number;
+  parentId: number | null;
+  name: string;
+  slug: string;
+  icon: string;
+  image: string | null;
+  count: number;
+  total?: number;
+};
 
 export type ApiOrder = {
   id: string;

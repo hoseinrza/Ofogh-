@@ -21,22 +21,46 @@ pub async fn orders() -> laravel::Result<()> {
 
     let user_id = customer.map(|user| user.id as i64);
 
-    order(
-        "ORD-9842",
-        &["silent-pro-headphones", "cura-ceramic-lamp"],
-        7_000_000,
-        user_id,
-    )
-    .await?;
+    let first: Vec<String> = Product::query()
+        .order_by(Product::id.desc())
+        .get()
+        .await?
+        .into_iter()
+        .take(4)
+        .map(|product| product.slug)
+        .collect();
 
-    order("ORD-9811", &["neo-75-mechanical-keyboard"], 6_900_000, user_id).await?;
+    if first.len() < 4 {
+        return Ok(());
+    }
 
-    order("ORD-9740", &["leather-journal-brass-pen-set"], 1_380_000, user_id).await?;
+    let refs: Vec<&str> = first.iter().map(String::as_str).collect();
+
+    order("ORD-9842", &refs[..2], user_id).await?;
+    order("ORD-9811", &refs[2..3], user_id).await?;
+    order("ORD-9740", &refs[3..], user_id).await?;
 
     Ok(())
 }
 
-async fn order(number: &str, slugs: &[&str], total: i64, user_id: Option<i64>) -> laravel::Result<()> {
+async fn order(number: &str, slugs: &[&str], user_id: Option<i64>) -> laravel::Result<()> {
+    let mut total = 0;
+    let mut items = Vec::new();
+
+    for slug in slugs {
+        let product = Product::query()
+            .filter(Product::slug.eq(*slug))
+            .get()
+            .await?
+            .into_iter()
+            .next();
+
+        if let Some(product) = product {
+            total += product.price;
+            items.push((product.id, product.name.clone(), product.price));
+        }
+    }
+
     let order = create!(Order {
         order_number: number,
         user_id,
@@ -50,23 +74,12 @@ async fn order(number: &str, slugs: &[&str], total: i64, user_id: Option<i64>) -
     })
     .await?;
 
-    for slug in slugs {
-        let product = Product::query()
-            .filter(Product::slug.eq(*slug))
-            .get()
-            .await?
-            .into_iter()
-            .next();
-
-        let Some(product) = product else {
-            continue;
-        };
-
+    for (product_id, name, unit_price) in items {
         create!(OrderItem {
             order_id: order.id,
-            product_id: product.id,
-            name: product.name,
-            unit_price: product.price,
+            product_id,
+            name,
+            unit_price,
             quantity: 1,
         })
         .await?;

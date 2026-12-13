@@ -1,1 +1,6 @@
 include = [{ path = "config.local.toml", optional = true }]
+
+# Link the GCC runtime into the executable so the binary runs on Windows
+# without the MinGW toolchain on PATH.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "target-feature=+crt-static"]

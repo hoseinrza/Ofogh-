@@ -1,55 +1,78 @@
 import Link from 'next/link';
-import { Gamepad2, MapPin, Phone } from 'lucide-react';
+import { Clock, Mail, MapPin, Phone } from 'lucide-react';
+import Logo from './logo';
+import { getCategories } from '@/lib/catalog';
+import { site } from '@/lib/site-content';
 
-export default function Footer() {
+export default async function Footer() {
+  const tree = await getCategories();
+  const roots = [...tree].sort((a, b) => b.total - a.total);
+
   return (
-    <footer className="mt-20 border-t border-line bg-footer">
+    <footer className="mt-20 border-t border-line bg-surface">
       <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-indigo-500 text-white">
-              <Gamepad2 className="size-5" />
-            </span>
-            <span className="text-lg font-black">پی‌اس پاشا</span>
-          </div>
-          <p className="mt-4 text-sm leading-7 text-zinc-400">
-            فروشگاه تخصصی پلی‌استیشن؛ کنسول، دسته، هدست و بازی اورجینال با گارانتی معتبر و پشتیبانی واقعی.
+          <Logo />
+          <p className="mt-4 text-sm leading-7 text-zinc-500">{site.short}</p>
+          <p className="mt-3 text-xs leading-6 text-zinc-500">
+            ما ضمانت اصالت کالا و بازگشت وجه در صورت مغایرت با نسخه اورجینال را می‌دهیم.
           </p>
         </div>
 
         <div>
           <h3 className="text-sm font-bold text-ink">خرید</h3>
-          <ul className="mt-4 space-y-3 text-sm text-zinc-400">
-            <li><Link className="hover:text-ink" href="/products?cat=consoles">کنسول‌های پلی‌استیشن</Link></li>
-            <li><Link className="hover:text-ink" href="/products?cat=controllers">دسته و لوازم جانبی</Link></li>
-            <li><Link className="hover:text-ink" href="/products?cat=games">بازی‌های اورجینال</Link></li>
-            <li><Link className="hover:text-ink" href="/products?cat=services">اشتراک پلی‌استیشن پلاس</Link></li>
+          <ul className="mt-4 space-y-3 text-sm text-zinc-500">
+            {roots.map((category) => (
+              <li key={category.slug}>
+                <Link className="hover:text-brand" href={`/products?cat=${encodeURIComponent(category.slug)}`}>
+                  {category.name}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
 
         <div>
           <h3 className="text-sm font-bold text-ink">پشتیبانی</h3>
-          <ul className="mt-4 space-y-3 text-sm text-zinc-400">
-            <li><Link className="hover:text-ink" href="/cart">سبد خرید</Link></li>
-            <li><Link className="hover:text-ink" href="/products">رهگیری سفارش</Link></li>
-            <li><span>شرایط گارانتی و مرجوعی</span></li>
-            <li><span>پرسش‌های متداول</span></li>
+          <ul className="mt-4 space-y-3 text-sm text-zinc-500">
+            <li><Link className="hover:text-brand" href="/about">درباره ما</Link></li>
+            <li><Link className="hover:text-brand" href="/faq">سوالات متداول</Link></li>
+            <li><Link className="hover:text-brand" href="/returns">شرایط مرجوعی کالا</Link></li>
+            <li><Link className="hover:text-brand" href="/terms">قوانین و سیاست‌ها</Link></li>
+            <li><Link className="hover:text-brand" href="/contact">تماس با ما</Link></li>
           </ul>
         </div>
 
         <div>
           <h3 className="text-sm font-bold text-ink">تماس با ما</h3>
-          <ul className="mt-4 space-y-3 text-sm text-zinc-400">
-            <li className="flex items-center gap-2"><Phone className="size-4" /> ۰۲۱-۹۱۰۰۲۲۳۴</li>
-            <li className="flex items-center gap-2"><MapPin className="size-4" /> تهران، خیابان ولیعصر، پلاک ۱۲۴</li>
-            <li>شنبه تا پنجشنبه، ۱۰ تا ۲۰</li>
+          <ul className="mt-4 space-y-3 text-sm text-zinc-500">
+            {site.phones.map((phone) => (
+              <li key={phone} className="flex items-center gap-2">
+                <Phone className="size-4 shrink-0" />
+                <a className="hover:text-brand" href={`tel:${phone.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))}`} dir="ltr">
+                  {phone}
+                </a>
+              </li>
+            ))}
+            <li className="flex items-start gap-2 leading-6">
+              <MapPin className="mt-1 size-4 shrink-0" />
+              {site.address}
+            </li>
+            <li className="flex items-center gap-2">
+              <Mail className="size-4 shrink-0" />
+              <span dir="ltr">{site.email}</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <Clock className="size-4 shrink-0" />
+              {site.hours}
+            </li>
           </ul>
         </div>
       </div>
 
-      <div className="border-t border-line/70 py-5">
+      <div className="border-t border-line py-5">
         <p className="container-page text-center text-xs text-zinc-500">
-          © ۱۴۰۵ پی‌اس پاشا. همه حقوق برای این فروشگاه محفوظ است. PLAYSTATION نام تجاری شرکت سونی است.
+          © ۱۴۰۵ پی‌اس پاشا. همه حقوق برای این فروشگاه محفوظ است.
         </p>
       </div>
     </footer>

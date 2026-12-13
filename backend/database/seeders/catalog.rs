@@ -1,8 +1,54 @@
 use laravel::db::seeder;
 use laravel::model::create;
+use serde::Deserialize;
 use serde_json::json;
 
 use crate::models::{Category, Coupon, Product};
+
+/// Snapshot of the live shop.pspasha.ir catalog (WooCommerce Store API).
+const CATALOG: &str = include_str!("data/catalog.json");
+
+#[derive(Deserialize)]
+struct SeedCatalog {
+    categories: Vec<SeedCategory>,
+    products: Vec<SeedProduct>,
+}
+
+#[derive(Deserialize)]
+struct SeedCategory {
+    name: String,
+    slug: String,
+    parent: String,
+    icon: String,
+    image: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SeedProduct {
+    name: String,
+    slug: String,
+    category: String,
+    #[serde(default)]
+    sku: String,
+    price: i64,
+    old_price: i64,
+    rating: f64,
+    reviews: i32,
+    stock: i32,
+    #[serde(default)]
+    total_sales: i32,
+    #[serde(default)]
+    created_at: String,
+    image: String,
+    #[serde(default)]
+    gallery: Vec<String>,
+    description: String,
+    #[serde(default)]
+    full_description: String,
+    #[serde(default)]
+    specs: serde_json::Value,
+}
 
 #[seeder(without_events)]
 pub async fn catalog() -> laravel::Result<()> {
@@ -10,179 +56,76 @@ pub async fn catalog() -> laravel::Result<()> {
         return Ok(());
     }
 
-    let categories = [
-        ("روشنایی و آباژور", "lighting", "sun"),
-        ("هدفون و تجهیزات صوتی", "audio", "headphones"),
-        ("کیبورد و ملزومات میز کار", "workspace", "keyboard"),
-        ("نوشت‌افزار و دفترچه چرمی", "stationery", "book"),
-        ("لایف‌استایل و سرامیک", "lifestyle", "coffee"),
-    ];
+    let Ok(data) = serde_json::from_str::<SeedCatalog>(CATALOG) else {
+        return Ok(());
+    };
 
-    for (name, slug, icon) in categories {
-        create!(Category { name, slug, icon }).await?;
+    let mut ids: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+
+    // Parents come first in the file, so each child can resolve its parent.
+    for item in &data.categories {
+        let parent_id = ids.get(&item.parent).copied();
+
+        let category = create!(Category {
+            parent_id,
+            name: item.name.clone(),
+            slug: item.slug.clone(),
+            icon: item.icon.clone(),
+            image: (!item.image.is_empty()).then(|| item.image.clone()),
+            description: String::new(),
+        })
+        .await?;
+
+        ids.insert(item.slug.clone(), category.id);
     }
 
-    let ids = category_ids().await?;
+    for (index, item) in data.products.iter().enumerate() {
+        let category_id = match ids.get(&item.category) {
+            Some(id) => *id,
+            None => continue,
+        };
 
-    create!(Product {
-        category_id: ids[1],
-        name: "هدفون استودیویی مانیتورینگ افق مدل سایلنت Pro",
-        slug: "silent-pro-headphones",
-        price: 4_850_000,
-        old_price: Some(5_400_000),
-        rating: 4.8,
-        reviews_count: 34,
-        stock: 12,
-        is_featured: true,
-        image: "/assets/images/product_minimal_headphones_1790508999251.jpg",
-        description: "طراحی مینیمال و ارگونومیک با روکش چرم مصنوعی مرغوب، درایورهای ۴۰ میلی‌متری با پاسخ فرکانسی خطی و تفکیک صدای بی‌نظیر برای آهنگسازی و پادکست.",
-        specs: json!([
-            { "label": "نوع اتصال", "value": "باسیم و بلوتوث نسخه ۵.۳" },
-            { "label": "عمر باتری", "value": "تا ۴۵ ساعت پخش مداوم" },
-            { "label": "وزن", "value": "۲۴۰ گرم" }
-        ]),
-    })
-    .await?;
+        let gallery = if item.gallery.is_empty() {
+            json!([item.image])
+        } else {
+            json!(item.gallery)
+        };
 
-    create!(Product {
-        category_id: ids[0],
-        name: "آباژور رومیزی سرامیکی دست‌ساز کورا با شید پلیسه",
-        slug: "cura-ceramic-lamp",
-        price: 2_150_000,
-        rating: 4.9,
-        reviews_count: 19,
-        stock: 7,
-        is_featured: true,
-        image: "/assets/images/product_ceramic_lamp_1790509008980.jpg",
-        description: "پایه سرامیکی پخته‌شده با لعاب مات سندبلاست و شید پلیسه‌ای مقاوم به حرارت با پخش نور ملایم ۳۰۰۰ کلوین، مناسب اتاق خواب و گوشه مطالعه.",
-        specs: json!([
-            { "label": "جنس پایه", "value": "سرامیک ارگانیک لعاب مات" },
-            { "label": "نوع سرپیچ", "value": "E27 استاندارد" }
-        ]),
-    })
-    .await?;
+        create!(Product {
+            category_id,
+            name: item.name.clone(),
+            slug: item.slug.clone(),
+            brand: None,
+            sku: (!item.sku.is_empty()).then(|| item.sku.clone()),
+            description: if item.full_description.is_empty() {
+                item.description.clone()
+            } else {
+                item.full_description.clone()
+            },
+            price: item.price,
+            old_price: (item.old_price > item.price).then_some(item.old_price),
+            rating: item.rating,
+            reviews_count: item.reviews,
+            stock: item.stock,
+            total_sales: item.total_sales,
+            published_at: (!item.created_at.is_empty()).then(|| item.created_at.clone()),
+            is_featured: index < 8,
+            image: item.image.clone(),
+            gallery,
+            specs: if item.specs.is_null() { json!([]) } else { item.specs.clone() },
+        })
+        .await?;
+    }
 
-    create!(Product {
-        category_id: ids[2],
-        name: "کیبورد مکانیکال سفارشی سایلنت مدل نئو ۷۵",
-        slug: "neo-75-mechanical-keyboard",
-        price: 6_900_000,
-        old_price: Some(7_600_000),
-        rating: 4.95,
-        reviews_count: 48,
-        stock: 5,
-        is_featured: true,
-        image: "/assets/images/product_mechanical_keyboard_1790509019389.jpg",
-        description: "شاسی آلومینیومی ماشین‌کاری شده با وزن ۱.۲ کیلوگرم، سوییچ‌های سایلنت خطی روغن‌کاری شده، کلیدهای PBT دابل‌شات و چینش ارگونومیک ۷۵ درصدی.",
-        specs: json!([
-            { "label": "سوییچ‌ها", "value": "سایلنت خطی Lubed Factory" },
-            { "label": "کپ‌کلید", "value": "PBT ضخیم ضد سایش" }
-        ]),
-    })
-    .await?;
-
-    create!(Product {
-        category_id: ids[3],
-        name: "ست ژورنال چرمی دست‌دوز به همراه قلم برنجی کلاسیک",
-        slug: "leather-journal-brass-pen-set",
-        price: 1_380_000,
-        old_price: Some(1_650_000),
-        rating: 4.7,
-        reviews_count: 22,
-        stock: 18,
-        is_featured: true,
-        image: "/assets/images/banner_promotional_persian_1790509028428.jpg",
-        description: "جلد چرم طبیعی دباغی گیاهی با دوخت دستی موم‌زده، کاغذ کرافت ۱۰۰ گرم سازگار با خودنویس و قلم تمام‌برنجی سنگین با مغزی ژاپنی.",
-        specs: json!([
-            { "label": "تعداد صفحات", "value": "۱۹۲ برگ کرافت وارداتی" },
-            { "label": "جنس قلم", "value": "برنج خالص تراش‌خورده" }
-        ]),
-    })
-    .await?;
-
-    create!(Product {
-        category_id: ids[2],
-        name: "استند رومیزی مانیتور از چوب بلوط یکپارچه و استیل",
-        slug: "solid-oak-monitor-riser",
-        price: 3_200_000,
-        rating: 4.85,
-        reviews_count: 15,
-        stock: 8,
-        image: "/assets/images/hero_modern_lifestyle_1790508990917.jpg",
-        description: "ساخته شده از چوب طبیعی بلوط آمریکایی با پوشش روغن گیاهی، پایه‌های فولادی با رنگ کوره‌ای مشکی مات و تحمل وزن تا ۳۵ کیلوگرم.",
-        specs: json!([
-            { "label": "طول استند", "value": "۱۱۵ سانتی‌متر" },
-            { "label": "ارتفاع", "value": "۱۰ سانتی‌متر" }
-        ]),
-    })
-    .await?;
-
-    create!(Product {
-        category_id: ids[4],
-        name: "ماگ سرامیکی مینیمال با روکش زبر خاکی و دسته ارگونومیک",
-        slug: "textured-ceramic-coffee-mug",
-        price: 450_000,
-        old_price: Some(520_000),
-        rating: 4.9,
-        reviews_count: 56,
-        stock: 35,
-        image: "/assets/images/banner_promotional_persian_1790509028428.jpg",
-        description: "بافت مات و لمس ماسه‌ای بیرونی با داخل لعاب‌خورده سفید براق، مناسب قهوه تخصصی و چای، قابل استفاده در مایکروویو.",
-        specs: json!([{ "label": "گنجایش", "value": "۳۵۰ میلی‌لیتر" }]),
-    })
-    .await?;
-
-    create!(Product {
-        category_id: ids[0],
-        name: "چراغ خطی آویز سقف مدرن با دیمر لمسی بدون پرش",
-        slug: "modern-linear-pendant-light",
-        price: 4_950_000,
-        old_price: Some(5_800_000),
-        rating: 4.6,
-        reviews_count: 11,
-        stock: 4,
-        image: "/assets/images/product_ceramic_lamp_1790509008980.jpg",
-        description: "پروفیل آلومینیومی اکسترود باریک مشکی آنودایز، چیپ‌های سامسونگ با شاخص تفکیک رنگ CRI>95 و نور یکدست بدون سایه.",
-        specs: json!([{ "label": "توان مصرفی", "value": "۴۸ وات" }]),
-    })
-    .await?;
-
-    create!(Product {
-        category_id: ids[2],
-        name: "پد ماوس و کیبورد پشمی نمدی طبیعی ضد لغزش سایز XL",
-        slug: "wool-felt-desk-mat-xl",
-        price: 890_000,
-        rating: 4.75,
-        reviews_count: 29,
-        stock: 22,
-        image: "/assets/images/product_mechanical_keyboard_1790509019389.jpg",
-        description: "نمد پشم طبیعی فشرده با ضخامت ۳ میلی‌متر و سطح زیرین سیلیکونی چسبنده، عایق حرارت و نرمی فوق‌العاده زیر دست.",
-        specs: json!([{ "label": "ابعاد", "value": "۹۰ در ۴۰ سانتی‌متر" }]),
-    })
-    .await?;
-
-    create!(Coupon {
-        code: "NOWRUZ",
-        label: "تخفیف ۲۰ درصدی نوروز",
-        discount_percent: Some(20),
-        max_discount: Some(500_000),
-    })
-    .await?;
-
-    create!(Coupon {
-        code: "OFOGH2026",
-        label: "تخفیف ویژه سال ۱۴۰۵",
-        discount_percent: Some(15),
-        max_discount: Some(400_000),
-    })
-    .await?;
-
-    create!(Coupon {
-        code: "OFOGH",
-        label: "۱۰۰ هزار تومان تخفیف خرید اول",
-        discount_amount: Some(100_000),
-    })
-    .await?;
+    if Coupon::query().count().await? == 0 {
+        create!(Coupon {
+            code: "PASHA10",
+            label: "تخفیف ۱۰ درصدی خرید اول",
+            discount_percent: Some(10),
+            max_discount: Some(1_000_000),
+        })
+        .await?;
+    }
 
     Ok(())
 }

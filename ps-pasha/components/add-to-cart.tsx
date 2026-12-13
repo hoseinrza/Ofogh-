@@ -28,7 +28,7 @@ export default function AddToCart({ slug, full = false }: { slug: string; full?:
       type="button"
       onClick={handleClick}
       aria-label="افزودن به سبد خرید"
-      className="grid size-10 place-items-center rounded-xl bg-brand/15 text-brand-soft transition hover:bg-brand hover:text-white"
+      className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand transition hover:bg-brand hover:text-white sm:size-10 sm:rounded-xl"
     >
       {added ? <Check className="size-5" /> : <ShoppingCart className="size-5" />}
     </button>

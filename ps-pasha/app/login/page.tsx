@@ -1,15 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, KeyRound, Phone, ShieldCheck } from 'lucide-react';
 import { useSession } from '@/components/session';
 import { api, ApiError } from '@/lib/api';
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="container-page py-20 text-center text-sm text-zinc-500">در حال بارگذاری...</div>}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const { loginWithOtp } = useSession();
   const router = useRouter();
+  const next = useSearchParams().get('next');
 
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
@@ -52,7 +61,8 @@ export default function LoginPage() {
 
     try {
       const user = await loginWithOtp(phone, code);
-      router.replace(user.role === 'admin' ? '/admin' : '/account');
+      const target = next && next.startsWith('/') ? next : user.role === 'admin' ? '/admin' : '/account';
+      router.replace(target);
       router.refresh();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'کد تایید نشد. دوباره تلاش کنید.');

@@ -70,11 +70,11 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="container-page max-w-4xl py-12">
+    <div className="container-page max-w-4xl py-6 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold text-zinc-500">حساب کاربری</p>
-          <h1 className="mt-2 text-3xl font-black">سلام، {user.name}</h1>
+          <h1 className="mt-2 text-2xl font-black sm:text-3xl">سلام، {user.name}</h1>
           <p className="mt-2 text-sm text-zinc-500">{user.phone ?? user.email}</p>
         </div>
         <div className="flex gap-2">

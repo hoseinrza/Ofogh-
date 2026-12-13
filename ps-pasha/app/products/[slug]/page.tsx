@@ -1,23 +1,26 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BadgeCheck, ShieldCheck, Star, Truck } from 'lucide-react';
 import AddToCart from '@/components/add-to-cart';
+import ProductGallery from '@/components/product-gallery';
+import BuyBar from '@/components/buy-bar';
 import ProductCard from '@/components/product-card';
-import { categoryName, getProduct, products } from '@/lib/products';
+import { categoryName } from '@/lib/products';
+import { getCatalog, getProductBySlug } from '@/lib/store';
 import { fa, toman } from '@/lib/format';
 
 type Props = { params: Promise<{ slug: string }> };
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const related = products.filter((item) => item.category === product.category && item.slug !== slug).slice(0, 3);
+  const catalog = await getCatalog();
+  const related = catalog.filter((item) => item.category === product.category && item.slug !== slug).slice(0, 3);
 
   return (
-    <div className="container-page py-12">
+    <div className="container-page py-6 pb-28 sm:py-10 lg:pb-12">
       <nav className="text-xs text-zinc-500" aria-label="مسیر صفحه">
         <Link href="/" className="hover:text-ink">خانه</Link>
         <span className="mx-2">/</span>
@@ -29,18 +32,13 @@ export default async function ProductPage({ params }: Props) {
       </nav>
 
       <div className="mt-6 grid gap-10 lg:grid-cols-2">
-        <div className="relative aspect-square overflow-hidden rounded-[2rem] border border-line bg-panel">
-          <Image src={product.image} alt={product.name} fill priority sizes="(min-width: 1024px) 600px, 100vw" className="object-cover" />
-          {product.badge && (
-            <span className="absolute top-5 right-5 rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-white">
-              {product.badge}
-            </span>
-          )}
+        <div>
+          <ProductGallery images={product.images ?? [product.image]} alt={product.name} />
         </div>
 
         <div>
           <span className="text-xs font-medium text-zinc-500">{categoryName(product.category)}</span>
-          <h1 className="mt-2 text-2xl font-black leading-9 sm:text-3xl">{product.name}</h1>
+          <h1 className="mt-2 text-xl font-black leading-8 sm:text-3xl sm:leading-10">{product.name}</h1>
 
           <div className="mt-3 flex items-center gap-2 text-sm text-zinc-400">
             <Star className="size-4 fill-amber-400 text-amber-400" />
@@ -67,9 +65,9 @@ export default async function ProductPage({ params }: Props) {
           </div>
 
           <ul className="mt-5 space-y-3 text-sm text-zinc-400">
-            <li className="flex items-center gap-2"><BadgeCheck className="size-4 text-brand-soft" /> پلمپ و اورجینال با ضمانت اصالت</li>
-            <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-brand-soft" /> گارانتی معتبر پی‌اس پاشا</li>
-            <li className="flex items-center gap-2"><Truck className="size-4 text-brand-soft" /> ارسال سریع به سراسر ایران</li>
+            <li className="flex items-center gap-2"><BadgeCheck className="size-4 text-brand-soft" /> تضمین اصالت کالا و اورجینال بودن</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-brand-soft" /> مشاوره رایگان قبل و بعد از خرید</li>
+            <li className="flex items-center gap-2"><Truck className="size-4 text-brand-soft" /> ارسال به تمام نقاط کشور</li>
           </ul>
         </div>
       </div>
@@ -94,15 +92,17 @@ export default async function ProductPage({ params }: Props) {
       </div>
 
       {related.length > 0 && (
-        <section className="mt-16">
-          <h2 className="text-xl font-black">محصولات مشابه</h2>
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="mt-12 sm:mt-16">
+          <h2 className="text-lg font-black sm:text-xl">محصولات مشابه</h2>
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
             {related.map((item) => (
               <ProductCard key={item.slug} product={item} />
             ))}
           </div>
         </section>
       )}
+
+      <BuyBar slug={product.slug} price={product.price} />
     </div>
   );
 }

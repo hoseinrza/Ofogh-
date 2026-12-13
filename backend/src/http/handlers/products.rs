@@ -146,6 +146,7 @@ pub async fn store(Valid(input): Valid<StoreProduct>) -> laravel::Result<Created
             .image
             .filter(|image| !image.trim().is_empty())
             .unwrap_or_else(|| "/assets/images/product_minimal_headphones_1790508999251.jpg".to_string()),
+        gallery: json!([]),
         specs: json!({}),
     })
     .await?;
@@ -245,6 +246,8 @@ pub fn product_json(product: &Product, category: Option<&Category>) -> Value {
         "id": product.id,
         "name": product.name,
         "slug": product.slug,
+        "brand": product.brand,
+        "sku": product.sku,
         "category": category.map(|category| category.slug.clone()).unwrap_or_default(),
         "categoryName": category.map(|category| category.name.clone()).unwrap_or_default(),
         "categoryId": product.category_id,
@@ -253,12 +256,24 @@ pub fn product_json(product: &Product, category: Option<&Category>) -> Value {
         "rating": product.rating,
         "reviewsCount": product.reviews_count,
         "stock": product.stock,
+        "totalSales": product.total_sales,
+        "createdAt": product.published_at,
         "isFeatured": product.is_featured,
         "image": product.image,
-        "images": [product.image.clone()],
+        "images": gallery(product),
         "description": product.description,
         "specs": product.specs,
     })
+}
+
+fn gallery(product: &Product) -> Vec<String> {
+    match product.gallery.as_array() {
+        Some(items) if !items.is_empty() => items
+            .iter()
+            .filter_map(|item| item.as_str().map(str::to_string))
+            .collect(),
+        _ => vec![product.image.clone()],
+    }
 }
 
 async fn category_id(slug: &str) -> laravel::Result<Option<i64>> {

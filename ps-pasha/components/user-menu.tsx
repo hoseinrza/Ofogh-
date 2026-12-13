@@ -28,7 +28,7 @@ export default function UserMenu() {
     return (
       <Link
         href="/login"
-        className="flex h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm font-bold text-zinc-300 transition hover:border-brand/60 hover:text-ink"
+        className="flex h-10 items-center gap-2 rounded-xl border border-line bg-panel px-2.5 text-sm font-bold text-zinc-300 transition hover:border-brand/60 hover:text-ink sm:h-11 sm:px-3"
       >
         <LogIn className="size-4" />
         <span className="hidden sm:inline">ورود</span>
@@ -41,7 +41,7 @@ export default function UserMenu() {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm font-bold text-zinc-200 transition hover:border-brand/60 hover:text-ink"
+        className="flex h-10 items-center gap-2 rounded-xl border border-line bg-panel px-2 text-sm font-bold text-zinc-200 transition hover:border-brand/60 hover:text-ink sm:h-11 sm:px-3"
         aria-expanded={open}
         aria-haspopup="menu"
       >
@@ -55,7 +55,7 @@ export default function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-line bg-panel p-2 shadow-2xl shadow-black/30"
+          className="absolute left-0 top-full z-50 mt-2 w-56 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-panel p-2 shadow-2xl shadow-black/30"
         >
           <div className="px-3 py-2">
             <p className="truncate text-sm font-bold">{user.name}</p>
