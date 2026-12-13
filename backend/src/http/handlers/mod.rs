@@ -1,0 +1,10 @@
+pub mod auth;
+pub mod categories;
+pub mod coupons;
+pub mod favorites;
+pub mod orders;
+pub mod products;
+pub mod settings;
+pub mod stats;
+pub mod users;
+pub mod welcome;

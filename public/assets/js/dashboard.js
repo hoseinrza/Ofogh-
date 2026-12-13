@@ -268,37 +268,7 @@ window.Dashboard = {
       }
     });
 
-    // سابمیت فرم افزودن کالا
-    const addProductForm = document.getElementById('form-add-product');
-    if (addProductForm) {
-      addProductForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const title = document.getElementById('new-prod-title').value;
-        const price = document.getElementById('new-prod-price').value;
-        const category = document.getElementById('new-prod-category').value;
-
-        // افزودن سطر جدید به جدول کالاها در ادمین
-        const tableBody = document.getElementById('admin-products-table-body');
-        if (tableBody) {
-          const newRow = document.createElement('tr');
-          newRow.innerHTML = `
-            <td class="font-tabular">#${window.toPersianDigits(Math.floor(100 + Math.random() * 900))}</td>
-            <td style="font-weight:600;">${title}</td>
-            <td>${category}</td>
-            <td class="font-tabular">${window.formatPrice(Number(price))}</td>
-            <td><span class="status-badge status-success">موجود (۱۰ عدد)</span></td>
-            <td>
-              <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('tr').remove(); window.Toast.info('کالا حذف گردید');">حذف</button>
-            </td>
-          `;
-          tableBody.prepend(newRow);
-        }
-
-        window.Modal.close('modal-add-product');
-        addProductForm.reset();
-        window.Toast.success(`کالای «${title}» با موفقیت افزوده شد`);
-      });
-    }
+    // فرم افزودن کالا در admin.js به API وصل است.
   },
 
   setupChartVisualization() {
@@ -332,7 +302,7 @@ window.Dashboard = {
       const prodCatSelect = document.getElementById('new-prod-category');
       if (prodCatSelect) {
         prodCatSelect.innerHTML = categories.map(c => `
-          <option value="${c.name}">${c.name}</option>
+          <option value="${c.id}">${c.name}</option>
         `).join('');
       }
 

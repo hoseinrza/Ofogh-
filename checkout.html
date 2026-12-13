@@ -247,6 +247,7 @@
   <!-- Scripts -->
   <script src="/data/mock-data.js"></script>
   <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/auth.js"></script>
   <script src="/assets/js/toast.js"></script>
   <script src="/assets/js/modal.js"></script>
   <script src="/assets/js/navigation.js"></script>
@@ -256,6 +257,17 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
+      if (!window.Auth.requireLogin()) return;
+
+      const currentUser = window.Auth.user();
+      const nameInput = document.getElementById('cust-name');
+      const phoneInput = document.getElementById('cust-phone');
+      const addressInput = document.getElementById('cust-address');
+
+      if (currentUser && nameInput) nameInput.value = currentUser.name || '';
+      if (currentUser && phoneInput) phoneInput.value = currentUser.phone || '';
+      if (addressInput) addressInput.value = localStorage.getItem('ofogh_address') || addressInput.value;
+
       const step1 = document.getElementById('checkout-step-1');
       const step2 = document.getElementById('checkout-step-2');
       const step3 = document.getElementById('checkout-step-3');
@@ -329,23 +341,38 @@
         const submitBtn = document.getElementById('btn-submit-order');
         submitBtn.classList.add('is-loading');
 
+        const paymentLabels = {
+          saman: 'درگاه آنلاین',
+          zarinpal: 'درگاه آنلاین',
+          cod: 'پرداخت در محل'
+        };
+        const gateway = document.querySelector('input[name="payment_gateway"]:checked');
+
         const orderData = {
           name: document.getElementById('cust-name').value,
           phone: document.getElementById('cust-phone').value,
           address: document.getElementById('cust-address').value,
+          paymentMethod: paymentLabels[gateway ? gateway.value : 'saman'] || 'درگاه آنلاین',
           total: totals.finalTotal
         };
 
         const res = await window.APIService.submitCheckout(orderData);
         submitBtn.classList.remove('is-loading');
 
-        if (res.success) {
+        if (res.status === 401) {
+          window.location.href = '/login.html?next=' + encodeURIComponent('/checkout.html');
+          return;
+        }
+
+        if (res.success && res.data && res.data.orderId) {
           form.style.display = 'none';
           document.querySelector('.checkout-steps').style.display = 'none';
           document.getElementById('confirmed-order-id').textContent = res.data.orderId;
           document.getElementById('confirmed-tracking').textContent = res.data.trackingCode;
           successView.style.display = 'block';
           window.Toast.success(res.message);
+        } else {
+          window.Toast.error(res.message || 'ثبت سفارش انجام نشد. لطفاً دوباره تلاش کنید.');
         }
       };
     });

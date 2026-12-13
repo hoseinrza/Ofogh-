@@ -1,7 +1,9 @@
 /**
  * فروشگاه مدرن افق - API Service Layer & Core Helpers
- * این ماژول داده‌های فرانت‌اند را از داده‌های شبیه‌سازی‌شده مدیریت می‌کند.
+ * این ماژول داده‌ها را از بک‌اند Laravel Rust (پوشه backend) می‌گیرد.
  */
+
+window.OFOGH_API_BASE = window.OFOGH_API_BASE || 'http://127.0.0.1:8000/api';
 
 // توابع عمومی تبدیل اعداد و فرمت قیمت فارسی (در دسترس سراسری)
 window.toPersianDigits = window.toPersianDigits || function(num) {
@@ -17,66 +19,81 @@ window.formatPrice = window.formatPrice || function(amount) {
 };
 
 window.APIService = {
+  // درخواست به بک‌اند؛ در صورت خطای شبکه پیام فارسی برمی‌گرداند
+  async _request(path, options = {}) {
+    try {
+      const headers = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
+      const token = window.Auth && window.Auth.token ? window.Auth.token() : localStorage.getItem('ofogh_token');
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+
+      const response = await fetch(window.OFOGH_API_BASE + path, {
+        ...options,
+        headers: { ...headers, ...(options.headers || {}) }
+      });
+
+      let body = null;
+      try {
+        body = await response.json();
+      } catch (err) {
+        body = null;
+      }
+
+      if (!response.ok) {
+        const message = (body && (body.message || body.error)) || 'خطا در ارتباط با سرور';
+        return { success: false, message, status: response.status, data: [] };
+      }
+
+      if (body && typeof body.success === 'undefined') body.success = true;
+      return body || { success: true, data: [] };
+    } catch (err) {
+      return {
+        success: false,
+        message: 'اتصال به سرور فروشگاه برقرار نشد. مطمئن شوید بک‌اند در حال اجراست.',
+        data: []
+      };
+    }
+  },
+
+  _catalog: null,
+
   // ۱. دریافت لیست محصولات با پشتیبانی از فیلتر، جستجو و مرتب‌سازی
   async getProducts(params = {}) {
-    // شبیه‌سازی در حالت ماک
-    await this._delay(120);
-    let items = [...window.MOCK_DATA.products];
+    const query = new URLSearchParams();
 
-    if (params.category && params.category !== 'all') {
-      items = items.filter(p => p.category === params.category);
-    }
-    if (params.search) {
-      const q = params.search.trim().toLowerCase();
-      items = items.filter(p => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
-    }
-    if (params.minPrice) {
-      items = items.filter(p => p.price >= Number(params.minPrice));
-    }
-    if (params.maxPrice) {
-      items = items.filter(p => p.price <= Number(params.maxPrice));
-    }
-    if (params.inStockOnly) {
-      items = items.filter(p => p.stock > 0);
-    }
+    if (params.category && params.category !== 'all') query.set('category', params.category);
+    if (params.search && params.search.trim()) query.set('search', params.search.trim());
+    if (params.minPrice) query.set('min_price', params.minPrice);
+    if (params.maxPrice) query.set('max_price', params.maxPrice);
+    if (params.inStockOnly) query.set('in_stock', '1');
+    if (params.sort && params.sort !== 'default') query.set('sort', params.sort);
 
-    // مرتب‌سازی
-    if (params.sort === 'price-asc') {
-      items.sort((a, b) => a.price - b.price);
-    } else if (params.sort === 'price-desc') {
-      items.sort((a, b) => b.price - a.price);
-    } else if (params.sort === 'popular') {
-      items.sort((a, b) => b.rating - a.rating);
-    }
+    const suffix = query.toString();
+    return this._request('/products' + (suffix ? '?' + suffix : ''));
+  },
 
-    return {
-      success: true,
-      data: items,
-      total: items.length
-    };
+  // همه محصولات، یک بار از سرور و سپس از حافظه
+  async getCatalog() {
+    if (!this._catalog) {
+      const res = await this.getProducts();
+      this._catalog = res.data || [];
+    }
+    return this._catalog;
   },
 
   // ۲. دریافت مشخصات یک محصول
   async getProduct(idOrSlug) {
-    await this._delay(80);
-    const product = window.MOCK_DATA.products.find(p => p.id == idOrSlug || p.slug == idOrSlug);
-    if (!product) return { success: false, message: 'محصول یافت نشد' };
-    return { success: true, data: product };
+    return this._request('/products/' + encodeURIComponent(idOrSlug));
   },
 
   // ۳. دریافت سبد خرید
   async getCart() {
     const stored = localStorage.getItem('ofogh_cart');
-    const items = stored ? JSON.parse(stored) : [
-      { id: 1, quantity: 1 },
-      { id: 2, quantity: 1 }
-    ];
+    const items = stored ? JSON.parse(stored) : [];
     return { success: true, data: items };
   },
 
   // ۴. افزودن به سبد خرید
   async addToCart(productId, qty = 1) {
-    await this._delay(60);
     const cart = (await this.getCart()).data;
     const existing = cart.find(item => item.id == productId);
     if (existing) {
@@ -84,8 +101,7 @@ window.APIService = {
     } else {
       cart.push({ id: Number(productId), quantity: qty });
     }
-    localStorage.setItem('ofogh_cart', JSON.stringify(cart));
-    window.dispatchEvent(new CustomEvent('cart:updated', { detail: { cart } }));
+    this._saveCart(cart);
     return { success: true, message: 'کالا به سبد خرید اضافه شد', data: cart };
   },
 
@@ -98,8 +114,7 @@ window.APIService = {
       const item = cart.find(i => i.id == productId);
       if (item) item.quantity = qty;
     }
-    localStorage.setItem('ofogh_cart', JSON.stringify(cart));
-    window.dispatchEvent(new CustomEvent('cart:updated', { detail: { cart } }));
+    this._saveCart(cart);
     return { success: true, data: cart };
   },
 
@@ -108,109 +123,241 @@ window.APIService = {
     return this.updateCartItem(productId, 0);
   },
 
-  // ۷. بررسی کد تخفیف
-  async applyCoupon(code) {
-    await this._delay(100);
-    const cleanCode = (code || '').trim().toUpperCase();
-    const coupon = window.MOCK_DATA.coupons[cleanCode];
-    if (coupon) {
-      return { success: true, message: 'کد تخفیف با موفقیت اعمال گردید', data: coupon };
-    }
-    return { success: false, message: 'کد تخفیف وارد شده معتبر نمی‌باشد یا منقضی شده است' };
+  _saveCart(cart) {
+    localStorage.setItem('ofogh_cart', JSON.stringify(cart));
+    window.dispatchEvent(new CustomEvent('cart:updated', { detail: { cart } }));
   },
 
-  // ۸. ثبت نهایی سفارش
+  // ۷. بررسی کد تخفیف در سرور
+  async applyCoupon(code, subtotal = 0) {
+    const query = new URLSearchParams({ code: (code || '').trim(), subtotal: String(subtotal) });
+    return this._request('/coupons/validate?' + query.toString());
+  },
+
+  // ۸. ثبت نهایی سفارش در سرور
   async submitCheckout(orderPayload) {
-    await this._delay(250);
-    const newOrderId = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
-    // خالی کردن سبد بعد ثبت
-    localStorage.removeItem('ofogh_cart');
-    window.dispatchEvent(new CustomEvent('cart:updated', { detail: { cart: [] } }));
-    return {
-      success: true,
-      message: 'سفارش شما با موفقیت ثبت شد و در صف پردازش قرار گرفت.',
-      data: { orderId: newOrderId, trackingCode: 'TRK-' + Date.now().toString().slice(-6) }
+    const cart = (await this.getCart()).data;
+
+    const payload = {
+      customer_name: orderPayload.name,
+      customer_phone: orderPayload.phone,
+      address: orderPayload.address,
+      payment_method: orderPayload.paymentMethod || 'درگاه آنلاین',
+      items: cart.map(item => ({ product_id: Number(item.id), quantity: Number(item.quantity) }))
     };
+
+    if (window.Cart && window.Cart.appliedCoupon && window.Cart.appliedCoupon.code) {
+      payload.coupon_code = window.Cart.appliedCoupon.code;
+    }
+
+    const result = await this._request('/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+
+    if (result.success && result.data && result.data.orderId) {
+      localStorage.removeItem('ofogh_cart');
+      localStorage.removeItem('ofogh_coupon');
+      window.dispatchEvent(new CustomEvent('cart:updated', { detail: { cart: [] } }));
+      if (window.Cart) window.Cart.appliedCoupon = null;
+    }
+
+    return result;
   },
 
-  // ۹. دریافت سفارش‌ها
+  // ۹. دریافت سفارش‌ها از سرور
   async getOrders() {
-    await this._delay(100);
-    return { success: true, data: window.MOCK_DATA.orders };
+    return this._request('/orders');
   },
 
-  // ۱۰. دریافت پروفایل کاربر
+  // ۱۰. ورود، ثبت‌نام و حساب کاربری
+  async login(identifier, password) {
+    return this._request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, password })
+    });
+  },
+
+  async register(data) {
+    return this._request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: data.name,
+        phone: data.phone,
+        email: data.email,
+        password: data.password
+      })
+    });
+  },
+
+  async requestOtp(phone) {
+    return this._request('/auth/otp/request', {
+      method: 'POST',
+      body: JSON.stringify({ phone })
+    });
+  },
+
+  async verifyOtp(phone, code) {
+    return this._request('/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ phone, code })
+    });
+  },
+
+  async me() {
+    return this._request('/auth/me');
+  },
+
+  async logout() {
+    return this._request('/auth/logout', { method: 'POST' });
+  },
+
+  async updateProfile(data) {
+    return this._request('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  },
+
+  async changePassword(currentPassword, password) {
+    return this._request('/auth/password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password: currentPassword, password })
+    });
+  },
+
   async getUserProfile() {
-    return { success: true, data: window.MOCK_DATA.user };
+    return this._request('/auth/me');
   },
 
-  // ۱۱. دریافت و مدیریت دسته‌بندی‌ها (افزودن، ویرایش، حذف و کم و زیاد کردن)
+  // مدیریت کاربران (فقط مدیر)
+  async getUsers() {
+    return this._request('/users');
+  },
+
+  async updateUser(id, data) {
+    return this._request('/users/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  },
+
+  async deleteUser(id) {
+    return this._request('/users/' + id, { method: 'DELETE' });
+  },
+
+  // دسته‌ها و محصولات (نوشتن فقط برای مدیر)
+  async createProduct(data) {
+    return this._request('/products', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
+  async updateProduct(id, data) {
+    return this._request('/products/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  },
+
+  async deleteProduct(id) {
+    return this._request('/products/' + id, { method: 'DELETE' });
+  },
+
+  // تغییر وضعیت سفارش (مدیر)
+  async updateOrderStatus(orderId, status) {
+    return this._request('/orders/' + encodeURIComponent(orderId) + '/status', {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    });
+  },
+
+  // تنظیمات فروشگاه
+  async getSettings() {
+    return this._request('/settings');
+  },
+
+  async saveSettings(data) {
+    return this._request('/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  },
+
+  // کالاهای نشان‌شده
+  async getFavorites() {
+    return this._request('/favorites');
+  },
+
+  async addFavorite(productId) {
+    return this._request('/favorites/' + productId, { method: 'POST' });
+  },
+
+  async removeFavorite(productId) {
+    return this._request('/favorites/' + productId, { method: 'DELETE' });
+  },
+
+  // ۱۱. دریافت و مدیریت دسته‌بندی‌ها از سرور
   async getCategories() {
-    await this._delay(60);
-    const saved = localStorage.getItem('ofogh_categories');
-    let cats = saved ? JSON.parse(saved) : (window.MOCK_DATA ? [...window.MOCK_DATA.categories] : []);
-    return { success: true, data: cats };
-  },
-
-  saveCategories(cats) {
-    localStorage.setItem('ofogh_categories', JSON.stringify(cats));
-    window.dispatchEvent(new CustomEvent('categories:updated', { detail: { categories: cats } }));
-    return cats;
+    return this._request('/categories');
   },
 
   async addCategory(catData) {
-    const res = await this.getCategories();
-    const cats = res.data || [];
-    const newCat = {
-      id: Date.now(),
+    const payload = {
       name: (catData.name || '').trim(),
       slug: (catData.slug || '').trim().toLowerCase() || ('cat-' + Date.now()),
-      count: Math.max(0, parseInt(catData.count, 10) || 0),
       icon: catData.icon || 'tag'
     };
-    cats.push(newCat);
-    this.saveCategories(cats);
-    return { success: true, message: `دسته‌بندی «${newCat.name}» با موفقیت افزوده شد`, data: newCat };
+
+    const res = await this._request('/categories', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+
+    if (res.success) {
+      return { success: true, message: `دسته‌بندی «${payload.name}» با موفقیت افزوده شد`, data: res.data || res };
+    }
+
+    return res;
   },
 
   async deleteCategory(id) {
-    const res = await this.getCategories();
-    let cats = res.data || [];
-    const target = cats.find(c => c.id == id);
-    cats = cats.filter(c => c.id != id);
-    this.saveCategories(cats);
-    return { success: true, message: `دسته‌بندی «${target ? target.name : ''}» با موفقیت حذف گردید`, data: cats };
-  },
+    const res = await this._request('/categories/' + id, { method: 'DELETE' });
 
-  async adjustCategoryCount(id, delta) {
-    const res = await this.getCategories();
-    const cats = res.data || [];
-    const target = cats.find(c => c.id == id);
-    if (target) {
-      target.count = Math.max(0, (parseInt(target.count, 10) || 0) + delta);
-      this.saveCategories(cats);
-      return { success: true, data: target };
+    if (res.success) {
+      return { success: true, message: 'دسته‌بندی با موفقیت حذف گردید' };
     }
-    return { success: false, message: 'دسته‌بندی یافت نشد' };
+
+    return res;
   },
 
   async updateCategory(id, updatedData) {
-    const res = await this.getCategories();
-    const cats = res.data || [];
-    const target = cats.find(c => c.id == id);
-    if (target) {
-      if (updatedData.name) target.name = updatedData.name.trim();
-      if (updatedData.slug) target.slug = updatedData.slug.trim().toLowerCase();
-      if (updatedData.count !== undefined) target.count = Math.max(0, parseInt(updatedData.count, 10) || 0);
-      if (updatedData.icon) target.icon = updatedData.icon;
-      this.saveCategories(cats);
-      return { success: true, message: 'دسته‌بندی با موفقیت ویرایش شد', data: target };
+    const payload = {};
+    if (updatedData.name) payload.name = updatedData.name.trim();
+    if (updatedData.slug) payload.slug = updatedData.slug.trim().toLowerCase();
+    if (updatedData.icon) payload.icon = updatedData.icon;
+
+    const res = await this._request('/categories/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    });
+
+    if (res.success) {
+      return { success: true, message: 'دسته‌بندی با موفقیت ویرایش شد', data: res.data || res };
     }
-    return { success: false, message: 'دسته‌بندی یافت نشد' };
+
+    return res;
   },
 
-  // تابع کمکی شبیه‌سازی تاخیر شبکه
-  _delay(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
+  // تعداد کالاهای هر دسته از روی محصولات سرور حساب می‌شود
+  async adjustCategoryCount(id, delta) {
+    const categories = await this.getCategories();
+    const target = (categories.data || []).find(c => c.id == id);
+
+    if (!target) return { success: false, message: 'دسته‌بندی یافت نشد' };
+
+    target.count = Math.max(0, (parseInt(target.count, 10) || 0) + delta);
+    return { success: true, data: target };
   }
 };

@@ -90,7 +90,7 @@
             <div style="width:32px; height:32px; border-radius:50%; background:var(--color-primary); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;">
               ادمین
             </div>
-            <span style="font-size:var(--text-xs); font-weight:600;">مهدی عزیزی (مدیر کل)</span>
+            <span style="font-size:var(--text-xs); font-weight:600;" data-auth-name>مهدی عزیزی (مدیر کل)</span>
           </div>
         </div>
       </header>
@@ -146,8 +146,8 @@
           <div class="chart-box">
             <div class="chart-header">
               <div>
-                <h3 style="font-size:var(--text-base); font-weight:700;">روند درآمد و فروش سال ۱۴۰۳</h3>
-                <p style="font-size:var(--text-xs); color:var(--color-text-muted);">نمودار تجمعی ماهیانه بر اساس سفارش‌های تایید شده</p>
+                <h3 style="font-size:var(--text-base); font-weight:700;">روند درآمد و فروش ۱۲ ماه گذشته</h3>
+                <p style="font-size:var(--text-xs); color:var(--color-text-muted);">بر اساس سفارش‌های واقعی ثبت‌شده در سرور</p>
               </div>
               <div style="font-size:var(--text-xs); font-weight:600; color:var(--color-primary); background:var(--color-primary-light); padding:4px 10px; border-radius:var(--radius-sm);">
                 رشد +۲۴٪ نسبت به دوره قبل
@@ -333,25 +333,25 @@
         <div class="dash-view-pane" id="dash-admin-settings">
           <div class="card" style="max-width:640px;">
             <h3 style="font-size:var(--text-base); font-weight:700; margin-bottom:20px;">پیکربندی عمومی وب‌سایت</h3>
-            <form action="#" method="POST" data-validate data-success-msg="تنظیمات فروشگاه با موفقیت ذخیره شد">
+            <form id="form-settings" action="#" method="POST">
               <div class="form-group">
                 <label class="form-label">نام فروشگاه</label>
-                <input type="text" class="form-input" value="فروشگاه مدرن افق">
+                <input type="text" id="setting-store-name" class="form-input" value="فروشگاه مدرن افق">
               </div>
 
               <div class="form-group">
                 <label class="form-label">حداقل مبلغ خرید برای ارسال رایگان (تومان)</label>
-                <input type="text" class="form-input" value="۳,۰۰۰,۰۰۰">
+                <input type="number" id="setting-free-shipping" class="form-input" value="5000000">
               </div>
 
               <div class="form-group">
                 <label class="form-label">هزینه ثابت ارسال استاندارد (تومان)</label>
-                <input type="text" class="form-input" value="۸۵,۰۰۰">
+                <input type="number" id="setting-shipping-cost" class="form-input" value="45000">
               </div>
 
               <div class="form-group">
                 <label class="form-label">ایمیل اطلاع‌رسانی سفارش‌های جدید</label>
-                <input type="email" class="form-input" value="orders@ofogh-store.ir">
+                <input type="email" id="setting-orders-email" class="form-input" value="orders@ofogh-store.ir">
               </div>
 
               <button type="submit" class="btn btn-primary btn-sm">ذخیره پیکربندی</button>
@@ -376,6 +376,11 @@
             <input type="text" id="new-prod-title" class="form-input" required placeholder="مثال: چراغ مطالعه زاویه‌دار">
           </div>
 
+          <div class="form-group">
+            <label class="form-label">نامک انگلیسی (Slug)</label>
+            <input type="text" id="new-prod-slug" class="form-input" placeholder="مثال: desk-lamp" dir="ltr">
+          </div>
+
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
             <div class="form-group">
               <label class="form-label">دسته‌بندی</label>
@@ -391,9 +396,19 @@
               <label class="form-label">قیمت فروش (تومان)</label>
               <input type="number" id="new-prod-price" class="form-input" required placeholder="مثلاً: 2500000">
             </div>
+
+            <div class="form-group">
+              <label class="form-label">موجودی انبار</label>
+              <input type="number" id="new-prod-stock" class="form-input" min="0" value="10">
+            </div>
           </div>
 
           <div class="form-group">
+            <div class="form-group">
+              <label class="form-label">آدرس تصویر محصول (اختیاری)</label>
+              <input type="text" id="new-prod-image" class="form-input" placeholder="/assets/images/..." dir="ltr">
+            </div>
+
             <label class="form-label">تصویر اصلی محصول</label>
             <div class="file-upload-zone" style="padding:20px;">
               <input type="file" accept="image/*" style="display:none;">
@@ -466,6 +481,7 @@
   <script src="/assets/js/d3.min.js"></script>
   <script src="/data/mock-data.js"></script>
   <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/auth.js"></script>
   <script src="/assets/js/toast.js"></script>
   <script src="/assets/js/modal.js"></script>
   <script src="/assets/js/cart.js"></script>
@@ -512,5 +528,6 @@
       }
     });
   </script>
+  <script src="/assets/js/admin.js"></script>
 </body>
 </html>

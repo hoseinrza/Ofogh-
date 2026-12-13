@@ -8,6 +8,34 @@ window.Products = {
   init() {
     this.setupWishlist();
     this.setupGallery();
+    this.syncWishlist();
+  },
+
+  // کالاهای نشان‌شده برای کاربر واردشده از سرور خوانده می‌شود
+  async syncWishlist() {
+    if (!window.Auth || !window.Auth.isLoggedIn()) {
+      this.paintWishlist();
+      return;
+    }
+
+    const res = await window.APIService.getFavorites();
+    if (!res.success) return;
+
+    this.wishlist = (res.data || []).map(product => Number(product.id));
+    localStorage.setItem('ofogh_wishlist', JSON.stringify(this.wishlist));
+    this.paintWishlist();
+  },
+
+  paintWishlist() {
+    document.querySelectorAll('[data-wishlist-id]').forEach(btn => {
+      const id = Number(btn.getAttribute('data-wishlist-id'));
+      const active = this.wishlist.includes(id);
+
+      btn.classList.toggle('active', active);
+
+      const svg = btn.querySelector('svg');
+      if (svg) svg.setAttribute('fill', active ? 'currentColor' : 'none');
+    });
   },
 
   // تولید HTML کارت محصول با رعایت استاندارد طراحی Zero-Pill
@@ -52,26 +80,45 @@ window.Products = {
   },
 
   setupWishlist() {
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', async (e) => {
       const wishBtn = e.target.closest('[data-wishlist-id]');
       if (!wishBtn) return;
       e.preventDefault();
       const id = Number(wishBtn.getAttribute('data-wishlist-id'));
 
       const index = this.wishlist.indexOf(id);
-      if (index === -1) {
+      const adding = index === -1;
+
+      if (adding) {
         this.wishlist.push(id);
-        wishBtn.classList.add('active');
-        wishBtn.querySelector('svg').setAttribute('fill', 'currentColor');
-        window.Toast.success('محصول به لیست علاقه‌مندی‌ها اضافه شد');
       } else {
         this.wishlist.splice(index, 1);
-        wishBtn.classList.remove('active');
-        wishBtn.querySelector('svg').setAttribute('fill', 'none');
-        window.Toast.info('محصول از لیست علاقه‌مندی‌ها حذف شد');
       }
 
       localStorage.setItem('ofogh_wishlist', JSON.stringify(this.wishlist));
+      this.paintWishlist();
+
+      if (window.Auth && window.Auth.isLoggedIn()) {
+        const res = adding
+          ? await window.APIService.addFavorite(id)
+          : await window.APIService.removeFavorite(id);
+
+        if (!res.success) {
+          if (adding) {
+            this.wishlist = this.wishlist.filter(item => item !== id);
+          } else {
+            this.wishlist.push(id);
+          }
+          localStorage.setItem('ofogh_wishlist', JSON.stringify(this.wishlist));
+          this.paintWishlist();
+          window.Toast.error(res.message || 'ذخیره علاقه‌مندی انجام نشد.');
+          return;
+        }
+      }
+
+      window.Toast[adding ? 'success' : 'info'](
+        adding ? 'محصول به لیست علاقه‌مندی‌ها اضافه شد' : 'محصول از لیست علاقه‌مندی‌ها حذف شد'
+      );
     });
   },
 

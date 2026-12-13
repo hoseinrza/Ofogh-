@@ -20,6 +20,7 @@ window.Cart = {
   appliedCoupon: null,
 
   async init() {
+    this.appliedCoupon = JSON.parse(localStorage.getItem('ofogh_coupon') || 'null');
     this.setupListeners();
     await this.updateBadgeCount();
     this.renderDrawer();
@@ -125,14 +126,17 @@ window.Cart = {
     });
   },
 
-  async calculateTotals() {
+  // جمع سبد بر اساس محصولات واقعی سرور
+  async cartLines() {
     const res = await window.APIService.getCart();
     const cart = res.data || [];
+    const catalog = await window.APIService.getCatalog();
+
     let subtotal = 0;
     const detailedItems = [];
 
     cart.forEach(cartItem => {
-      const product = window.MOCK_DATA.products.find(p => p.id == cartItem.id);
+      const product = catalog.find(p => p.id == cartItem.id);
       if (product) {
         const itemTotal = product.price * cartItem.quantity;
         subtotal += itemTotal;
@@ -144,16 +148,26 @@ window.Cart = {
       }
     });
 
+    return { subtotal, detailedItems };
+  },
+
+  async calculateTotals() {
+    const { subtotal, detailedItems } = await this.cartLines();
+
+    // این قواعد با محاسبه سرور یکسان است
     let discount = 0;
     if (this.appliedCoupon) {
-      if (this.appliedCoupon.discountPercent) {
+      if (typeof this.appliedCoupon.discount === 'number') {
+        discount = this.appliedCoupon.discount;
+      } else if (this.appliedCoupon.discountPercent) {
         discount = Math.min((subtotal * this.appliedCoupon.discountPercent) / 100, this.appliedCoupon.maxDiscount || Infinity);
       } else if (this.appliedCoupon.discountAmount) {
         discount = this.appliedCoupon.discountAmount;
       }
     }
 
-    const shipping = subtotal > 3000000 || subtotal === 0 ? 0 : 85000;
+    const rules = await this.shippingRules();
+    const shipping = subtotal >= rules.freeFrom || subtotal === 0 ? 0 : rules.cost;
     const finalTotal = Math.max(0, subtotal - discount + shipping);
 
     return {
@@ -163,6 +177,19 @@ window.Cart = {
       finalTotal,
       detailedItems
     };
+  },
+
+  // قواعد ارسال از تنظیمات سرور می‌آید
+  async shippingRules() {
+    if (!this._rules) {
+      const res = await window.APIService.getSettings();
+      this._rules = {
+        freeFrom: (res.data && res.data.freeShippingFrom) || 5000000,
+        cost: (res.data && res.data.shippingCost) || 45000
+      };
+    }
+
+    return this._rules;
   },
 
   async renderDrawer() {
@@ -267,11 +294,15 @@ window.Cart = {
   },
 
   async applyCouponCode(code) {
-    const res = await window.APIService.applyCoupon(code);
+    const { subtotal } = await this.cartLines();
+    const res = await window.APIService.applyCoupon(code, subtotal);
+
     if (res.success) {
       this.appliedCoupon = res.data;
+      localStorage.setItem('ofogh_coupon', JSON.stringify(this.appliedCoupon));
       window.Toast.success(res.message);
       this.renderCartPage();
+      this.renderDrawer();
     } else {
       window.Toast.error(res.message);
     }

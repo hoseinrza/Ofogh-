@@ -1,0 +1,34 @@
+use laravel::db::seeder;
+use laravel::model::create;
+
+use crate::models::User;
+
+/// Seeds one administrator and one customer account.
+#[seeder(without_events)]
+pub async fn users() -> laravel::Result<()> {
+    if User::query().count().await? > 0 {
+        return Ok(());
+    }
+
+    create!(User {
+        name: "مدیر افق",
+        email: "admin@ofogh.ir",
+        phone: Some("09120000000".to_string()),
+        role: "admin".to_string(),
+        email_verified_at: laravel::now(),
+        password: "admin12345",
+    })
+    .await?;
+
+    create!(User {
+        name: "مهدی عزیزی",
+        email: "mahdiazizi400400@gmail.com",
+        phone: Some("09123456789".to_string()),
+        role: "customer".to_string(),
+        email_verified_at: laravel::now(),
+        password: "password123",
+    })
+    .await?;
+
+    Ok(())
+}

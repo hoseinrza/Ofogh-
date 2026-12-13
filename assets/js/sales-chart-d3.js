@@ -53,7 +53,41 @@ window.SalesChartD3 = {
     }
   },
 
+  // داده واقعی ۱۲ ماه اخیر از سرور؛ بدون آن، داده نمونه استفاده می‌شود
+  liveData() {
+    const monthly = window.OFOGH_MONTHLY;
+    if (!Array.isArray(monthly) || monthly.length === 0) return null;
+
+    return monthly.map((item, index) => {
+      const [year, month] = String(item.period || '').split('-').map(Number);
+      const date = new Date(Date.UTC(year, (month || 1) - 1, 15));
+      const label = new Intl.DateTimeFormat('fa-IR', { month: 'long' }).format(date);
+      const yearLabel = new Intl.DateTimeFormat('fa-IR', { year: 'numeric' }).format(date);
+      const prev = monthly[index - 1];
+      const growth = prev && prev.revenue > 0
+        ? Math.round(((item.revenue - prev.revenue) / prev.revenue) * 1000) / 10
+        : 0;
+
+      return {
+        month: label,
+        monthIndex: month,
+        year: yearLabel,
+        revenue: Number(item.revenue) || 0,
+        orders: Number(item.orders) || 0,
+        growth
+      };
+    });
+  },
+
   getData() {
+    const live = this.liveData();
+
+    if (live) {
+      if (this.currentPeriod === 'h1') return live.slice(0, 6);
+      if (this.currentPeriod === 'h2') return live.slice(6);
+      return live;
+    }
+
     const raw = (window.MOCK_DATA && window.MOCK_DATA.monthlySales) ? window.MOCK_DATA.monthlySales : [
       { month: 'فروردین', monthIndex: 1, revenue: 32000000, orders: 14, growth: 0 },
       { month: 'اردیبهشت', monthIndex: 2, revenue: 45000000, orders: 19, growth: 40.6 },
@@ -538,7 +572,7 @@ window.SalesChartD3 = {
 
     this.tooltip.html(`
       <div class="d3-tip-header">
-        <strong>${d.month} ۱۴۰۳</strong>
+        <strong>${d.month} ${d.year || ''}</strong>
         ${growthHtml}
       </div>
       <div class="d3-tip-body">

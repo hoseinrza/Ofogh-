@@ -564,8 +564,9 @@
     // بارگذاری کالاهای برگزیده در صفحه اصلی
     document.addEventListener('DOMContentLoaded', async () => {
       const grid = document.getElementById('home-featured-grid');
-      if (grid && window.MOCK_DATA) {
-        const featured = window.MOCK_DATA.products.slice(0, 4);
+      if (grid) {
+        const res = await window.APIService.getProducts();
+        const featured = (res.data || []).slice(0, 4);
         grid.innerHTML = featured.map(p => window.Products.renderCard(p)).join('');
       }
     });

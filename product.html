@@ -485,7 +485,8 @@
 
       // کالاهای مرتبط
       const relatedGrid = document.getElementById('pdp-related-grid');
-      const related = window.MOCK_DATA.products.filter(item => item.id !== p.id).slice(0, 4);
+      const allProducts = (await window.APIService.getProducts()).data || [];
+      const related = allProducts.filter(item => item.id !== p.id).slice(0, 4);
       relatedGrid.innerHTML = related.map(item => window.Products.renderCard(item)).join('');
 
       // کنترل تعداد
