@@ -71,10 +71,17 @@ export default function CheckoutPage() {
   const shippingCost = settings.shippingCost ?? 45_000;
   const shipping = items.length === 0 || subtotal >= freeFrom ? 0 : shippingCost;
   const total = subtotal + shipping;
+  const shortages = items.filter(({ line, product }) => (product.stock ?? 0) < line.qty);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError('');
+
+    if (shortages.length > 0) {
+      setError('بعضی کالاهای سبد ناموجود شده‌اند. به سبد خرید برگرد و تعداد را اصلاح کن.');
+      return;
+    }
+
     setBusy(true);
 
     try {
@@ -238,7 +245,16 @@ export default function CheckoutPage() {
               </p>
             )}
 
-            <button type="submit" disabled={busy} className="btn btn-primary w-full disabled:opacity-60">
+            {shortages.length > 0 && (
+              <p className="rounded-xl border border-brand/25 bg-brand/5 px-3 py-2.5 text-[11px] leading-6 text-brand">
+                {shortages.map(({ product }) => `«${product.name}»`).join('، ')} ناموجود یا بیشتر از موجودی انبار است.
+                <Link href="/cart" className="mx-1 font-bold underline">
+                  اصلاح سبد خرید
+                </Link>
+              </p>
+            )}
+
+            <button type="submit" disabled={busy || shortages.length > 0} className="btn btn-primary w-full disabled:opacity-60">
               {busy ? 'در حال ثبت سفارش...' : `ثبت سفارش ${toman(total)}`}
             </button>
 

@@ -8,7 +8,7 @@ import { useCart } from '@/components/cart-provider';
 import { api, type ApiProduct } from '@/lib/api';
 import { toProduct } from '@/lib/store';
 import type { Product } from '@/lib/products';
-import { toman } from '@/lib/format';
+import { fa, toman } from '@/lib/format';
 
 type Settings = { freeShippingFrom?: number; shippingCost?: number };
 
@@ -53,6 +53,7 @@ export default function CartPage() {
   const shippingCost = settings.shippingCost ?? 45_000;
   const shipping = items.length === 0 || total >= freeFrom ? 0 : shippingCost;
   const payable = total + shipping;
+  const shortages = items.filter(({ line, product }) => (product.stock ?? 0) < line.qty);
 
   return (
     <div className="container-page max-w-5xl py-6 sm:py-12">
@@ -89,6 +90,11 @@ export default function CartPage() {
                     {product.name}
                   </Link>
                   <span className="mt-1 text-xs font-semibold text-zinc-400">{toman(product.price)}</span>
+                  {(product.stock ?? 0) < line.qty && (
+                    <span className="mt-1 text-[11px] font-bold text-brand">
+                      {(product.stock ?? 0) <= 0 ? 'این کالا ناموجود است' : `فقط ${fa(product.stock ?? 0)} عدد موجود است`}
+                    </span>
+                  )}
 
                   <div className="mt-auto flex items-center justify-between gap-3 pt-3">
                     <div className="flex items-center gap-1 rounded-xl border border-line">
@@ -141,9 +147,16 @@ export default function CartPage() {
               <span>{toman(payable)}</span>
             </div>
 
-            <Link href="/checkout" className="btn btn-primary mt-5 w-full">
-              ادامه به پرداخت
-            </Link>
+            {shortages.length > 0 ? (
+              <div className="mt-5 rounded-xl border border-brand/25 bg-brand/5 px-3 py-2.5 text-[11px] leading-6 text-brand">
+                {shortages.length.toLocaleString('fa-IR')} کالا در سبد ناموجود یا بیشتر از موجودی انبار است. تعداد را کم کن یا کالا را
+                حذف کن.
+              </div>
+            ) : (
+              <Link href="/checkout" className="btn btn-primary mt-5 w-full">
+                ادامه به پرداخت
+              </Link>
+            )}
 
             <p className="mt-3 text-center text-[11px] leading-5 text-zinc-500">
               {total >= freeFrom ? 'ارسال این سفارش رایگان است.' : `خرید بالای ${toman(freeFrom)} ارسال رایگان دارد.`}

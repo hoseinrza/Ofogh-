@@ -37,6 +37,7 @@ export default async function Footer() {
           <ul className="mt-4 space-y-3 text-sm text-zinc-500">
             <li><Link className="hover:text-brand" href="/about">درباره ما</Link></li>
             <li><Link className="hover:text-brand" href="/faq">سوالات متداول</Link></li>
+            <li><Link className="hover:text-brand" href="/blog">وبلاگ</Link></li>
             <li><Link className="hover:text-brand" href="/returns">شرایط مرجوعی کالا</Link></li>
             <li><Link className="hover:text-brand" href="/terms">قوانین و سیاست‌ها</Link></li>
             <li><Link className="hover:text-brand" href="/contact">تماس با ما</Link></li>

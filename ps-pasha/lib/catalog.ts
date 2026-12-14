@@ -43,8 +43,8 @@ export async function getCategories(): Promise<Category[]> {
       else roots.push(category);
     }
 
-    // Hide empty default categories (e.g. WooCommerce "Uncategorized").
-    return roots.filter((category) => category.total > 0 || category.children.length > 0);
+    // Hide groups with no products (e.g. WooCommerce "Uncategorized" or empty parents).
+    return roots.filter((category) => category.total > 0);
   } catch {
     return [];
   }

@@ -256,6 +256,7 @@ pub fn product_json(product: &Product, category: Option<&Category>) -> Value {
         "rating": product.rating,
         "reviewsCount": product.reviews_count,
         "stock": product.stock,
+        "inStock": product.stock > 0,
         "totalSales": product.total_sales,
         "createdAt": product.published_at,
         "isFeatured": product.is_featured,

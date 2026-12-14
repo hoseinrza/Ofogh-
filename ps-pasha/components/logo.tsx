@@ -42,20 +42,9 @@ export default function Logo({ tone = 'light', className = '' }: Props) {
       </svg>
 
       <span className="flex flex-col leading-none">
-        <svg viewBox="0 0 132 34" className="h-6 w-auto sm:h-7" role="img" aria-label="پی‌اس پاشا">
-          <text
-            x="131"
-            y="24"
-            textAnchor="end"
-            fill={text}
-            fontSize="26"
-            fontWeight="900"
-            fontFamily="Vazirmatn, Tahoma, sans-serif"
-            direction="rtl"
-          >
-            پی‌اس پاشا
-          </text>
-        </svg>
+        <span className="text-[21px] font-black leading-none sm:text-[23px]" style={{ color: text }}>
+          پی‌اس پاشا
+        </span>
         <span
           className="mt-0.5 hidden text-[9px] font-semibold tracking-[0.18em] sm:block"
           style={{ color: sub }}

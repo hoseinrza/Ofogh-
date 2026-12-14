@@ -36,7 +36,7 @@ export default function MobileMenu({ categories }: { categories: Category[] }) {
       </button>
 
       {open && mounted && createPortal(
-        <div className="fixed inset-x-0 top-14 bottom-0 z-30 overflow-y-auto border-t border-line bg-night px-4 py-5 sm:top-16">
+        <div className="fixed inset-x-0 top-[6.75rem] bottom-0 z-30 overflow-y-auto border-t border-line bg-night px-4 py-5">
           <nav aria-label="منوی موبایل" className="space-y-6">
             <div className="flex flex-col gap-1">
               <Link href="/" onClick={() => setOpen(false)} className="rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-panel">

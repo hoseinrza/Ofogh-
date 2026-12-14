@@ -4,11 +4,22 @@ import { useState } from 'react';
 import { Check, ShoppingCart } from 'lucide-react';
 import { useCart } from './cart-provider';
 
-export default function AddToCart({ slug, full = false }: { slug: string; full?: boolean }) {
+export default function AddToCart({
+  slug,
+  full = false,
+  variant = 'icon',
+  disabled = false,
+}: {
+  slug: string;
+  full?: boolean;
+  variant?: 'icon' | 'pill';
+  disabled?: boolean;
+}) {
   const { add } = useCart();
   const [added, setAdded] = useState(false);
 
   function handleClick() {
+    if (disabled) return;
     add(slug);
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1500);
@@ -16,9 +27,27 @@ export default function AddToCart({ slug, full = false }: { slug: string; full?:
 
   if (full) {
     return (
-      <button type="button" onClick={handleClick} className="btn btn-primary w-full">
-        {added ? <Check className="size-5" /> : <ShoppingCart className="size-5" />}
-        {added ? 'به سبد اضافه شد' : 'افزودن به سبد خرید'}
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={disabled}
+        className={`btn w-full ${disabled ? 'cursor-not-allowed bg-surface text-zinc-500' : 'btn-primary'}`}
+      >
+        {disabled ? 'این کالا ناموجود است' : added ? 'به سبد اضافه شد' : 'افزودن به سبد خرید'}
+        {!disabled && (added ? <Check className="size-5" /> : <ShoppingCart className="size-5" />)}
+      </button>
+    );
+  }
+
+  if (variant === 'pill') {
+    return (
+      <button
+        type="button"
+        onClick={handleClick}
+        aria-label="افزودن به سبد خرید"
+        className="grid w-9 shrink-0 place-items-center border-r border-white/25 text-white transition hover:bg-black/15"
+      >
+        {added ? <Check className="size-4" /> : <ShoppingCart className="size-4" />}
       </button>
     );
   }

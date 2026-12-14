@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Star } from 'lucide-react';
 import { categoryName, type Product } from '@/lib/products';
 import { fa, toman } from '@/lib/format';
 import { imageSrc } from '@/lib/image';
@@ -11,61 +10,80 @@ export default function ProductCard({ product }: { product: Product }) {
     product.oldPrice && product.oldPrice > product.price
       ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
       : 0;
+  const priced = product.price > 0;
+  const available = product.inStock;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-panel transition duration-300 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg hover:shadow-black/5">
+    <article className="group flex h-full min-w-0 flex-col">
       <Link
         href={`/products/${product.slug}`}
-        className="relative block aspect-[4/3] overflow-hidden bg-surface"
+        className="relative block aspect-square w-full overflow-hidden rounded-xl border border-line bg-surface"
       >
         <Image
           src={imageSrc(product.image)}
           alt={product.name}
           fill
           unoptimized
-          sizes="(min-width: 1280px) 300px, (min-width: 1024px) 260px, (min-width: 640px) 45vw, 50vw"
-          className="object-contain p-2 transition duration-500 group-hover:scale-[1.03] sm:p-3"
+          sizes="(min-width: 1280px) 260px, (min-width: 1024px) 230px, (min-width: 640px) 45vw, 60vw"
+          className={`object-contain p-2 transition duration-500 group-hover:scale-[1.04] ${
+            available ? '' : 'opacity-40'
+          }`}
         />
 
-        <span className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1">
+        <span className="absolute top-2 right-2 flex flex-col items-end gap-1">
+          {!available && (
+            <span className="rounded-md bg-zinc-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              ناموجود
+            </span>
+          )}
           {discount > 0 && (
-            <span className="rounded-full bg-brand px-2 py-1 text-[11px] font-bold text-white">
+            <span className="rounded-md bg-sale px-1.5 py-0.5 text-[10px] font-bold text-white">
               {fa(discount)}٪
             </span>
           )}
           {product.badge && (
-            <span className="rounded-full bg-ink px-2 py-1 text-[11px] font-bold text-white">{product.badge}</span>
+            <span className="rounded-md bg-ink px-1.5 py-0.5 text-[10px] font-bold text-white">
+              {product.badge}
+            </span>
           )}
         </span>
       </Link>
 
-      <div className="flex flex-1 flex-col p-3 sm:p-3.5">
-        <span className="text-[11px] font-medium text-zinc-500">
-          {product.categoryName || categoryName(product.category)}
-        </span>
+      <Link
+        href={`/products/${product.slug}`}
+        dir="auto"
+        className="mt-2 line-clamp-2 min-h-10 min-w-0 break-words text-[12px] font-bold leading-5 text-zinc-300 transition hover:text-brand"
+      >
+        {product.name}
+      </Link>
 
-        <Link
-          href={`/products/${product.slug}`}
-          className="mt-1 line-clamp-2 min-h-10 text-[13px] font-bold leading-5 hover:text-brand sm:min-h-11 sm:text-sm sm:leading-6"
+      <span className="mt-0.5 truncate text-[10px] text-zinc-600">
+        {product.categoryName || categoryName(product.category)}
+      </span>
+
+      <div className="mt-auto pt-2">
+        {priced && product.oldPrice && (
+          <div className="text-[10px] text-zinc-600 line-through">{toman(product.oldPrice)}</div>
+        )}
+
+        <div
+          className={`mt-1 flex items-stretch overflow-hidden rounded-lg ${
+            available && priced
+              ? 'bg-brand text-white shadow-[0_8px_18px_-12px_rgba(197,22,28,0.95)]'
+              : 'bg-surface text-zinc-500'
+          }`}
         >
-          {product.name}
-        </Link>
-
-        <div className="mt-2 flex items-center gap-1 text-xs text-zinc-500">
-          <Star className="size-3.5 fill-amber-400 text-amber-400" />
-          <span>{fa(product.rating)}</span>
-          <span className="text-zinc-600">·</span>
-          <span>{fa(product.reviews)} نظر</span>
-        </div>
-
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-          <div className="min-w-0">
-            {product.oldPrice && (
-              <div className="text-[11px] text-zinc-500 line-through">{toman(product.oldPrice)}</div>
-            )}
-            <div className="truncate text-sm font-extrabold text-ink">{toman(product.price)}</div>
-          </div>
-          <AddToCart slug={product.slug} />
+          <Link
+            href={`/products/${product.slug}`}
+            className={`flex min-w-0 flex-1 items-center justify-center px-2 py-2 text-[11px] font-extrabold transition ${
+              available && priced ? 'hover:bg-brand-soft' : 'hover:text-brand'
+            }`}
+          >
+            <span className="truncate">
+              {!available ? 'ناموجود' : priced ? toman(product.price) : 'استعلام قیمت'}
+            </span>
+          </Link>
+          {available && priced && <AddToCart slug={product.slug} variant="pill" />}
         </div>
       </div>
     </article>

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::auth::Authenticated;
 use laravel::http::Created;
 use laravel::model::{create, update};
@@ -193,6 +195,7 @@ async fn resolve_lines(lines: &[OrderLine]) -> laravel::Result<Vec<Line>> {
     let products = Product::query().filter(Product::id.is_in(ids)).get().await?;
 
     let mut resolved = Vec::with_capacity(lines.len());
+    let mut wanted: HashMap<i64, i32> = HashMap::new();
 
     for line in lines {
         if line.quantity < 1 {
@@ -202,10 +205,28 @@ async fn resolve_lines(lines: &[OrderLine]) -> laravel::Result<Vec<Line>> {
         let product = products.iter().find(|product| product.id == line.product_id).cloned();
 
         match product {
-            Some(product) => resolved.push(Line {
-                product,
-                quantity: line.quantity,
-            }),
+            Some(product) => {
+                if product.stock <= 0 {
+                    laravel::abort!(422, "کالای «{}» ناموجود است و نمی‌توان آن را سفارش داد.", product.name);
+                }
+
+                let total = wanted.entry(product.id).or_insert(0);
+                *total += line.quantity;
+
+                if *total > product.stock {
+                    laravel::abort!(
+                        422,
+                        "از کالای «{}» فقط {} عدد موجود است.",
+                        product.name,
+                        product.stock
+                    );
+                }
+
+                resolved.push(Line {
+                    product,
+                    quantity: line.quantity,
+                });
+            }
             None => return Err(laravel::abort!(422, "یکی از کالاهای سفارش یافت نشد.")),
         }
     }

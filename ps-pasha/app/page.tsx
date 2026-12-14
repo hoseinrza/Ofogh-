@@ -1,13 +1,27 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { BadgeCheck, ChevronLeft, Headphones, ShieldCheck, Truck, Wallet } from 'lucide-react';
+import type { ReactNode } from 'react';
+import {
+  BadgeCheck,
+  ChevronLeft,
+  Headphones,
+  Quote,
+  ShieldCheck,
+  Star,
+  Truck,
+  Wallet,
+} from 'lucide-react';
 import ProductCard from '@/components/product-card';
+import ProductCarousel from '@/components/product-carousel';
 import HeroArt from '@/components/hero-art';
+import HeroSlider, { type HeroSlide } from '@/components/hero-slider';
+import DealsTimer from '@/components/deals-timer';
 import { categoryIcon } from '@/components/category-icons';
 import { categoryIds, getCategories } from '@/lib/catalog';
 import { getCatalog } from '@/lib/store';
 import { fa } from '@/lib/format';
 import { imageSrc } from '@/lib/image';
+import { formatDate, posts } from '@/lib/blog';
 import { faqs as faqContent, homeSections, installService, returns as returnPolicy, site } from '@/lib/site-content';
 
 const trustItems = [
@@ -17,248 +31,432 @@ const trustItems = [
   { icon: Truck, title: 'ارسال سفارش', desc: 'به تمام نقاط کشور' },
 ];
 
+const brands = ['PlayStation', 'Xbox', 'Nintendo', 'Meta Quest', 'DualSense', 'Thrustmaster'];
+
+const promoThemes = [
+  'from-[#c5161c] to-[#780b0f]',
+  'from-[#24262d] to-[#0f1014]',
+  'from-[#a5131a] to-[#5d0a0d]',
+];
+
 const faqs = faqContent.groups.flatMap((group) => group.items).slice(0, 4);
+
+const discountOf = (price: number, oldPrice?: number | null) =>
+  oldPrice && oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
+
+function Block({
+  children,
+  className = '',
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  id?: string;
+}) {
+  return (
+    <section id={id} className={`card-block p-3.5 sm:p-5 ${className}`}>
+      {children}
+    </section>
+  );
+}
+
+function BlockHead({
+  title,
+  sub,
+  href,
+  linkLabel,
+}: {
+  title: string;
+  sub?: string;
+  href?: string;
+  linkLabel?: string;
+}) {
+  return (
+    <div className="mb-3.5 flex items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-base font-black sm:text-lg">{title}</h2>
+        {sub && <p className="mt-1 text-[11px] text-zinc-500 sm:text-xs">{sub}</p>}
+      </div>
+      {href && (
+        <Link href={href} className="chip shrink-0 bg-surface text-zinc-300 hover:text-brand">
+          {linkLabel ?? 'همه'}
+          <ChevronLeft className="size-3.5" />
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export const revalidate = 0;
 
 export default async function HomePage() {
   const [catalog, tree] = await Promise.all([getCatalog(), getCategories()]);
 
-  const featured = catalog.filter((product) => product.featured).slice(0, 4);
   const roots = [...tree].sort((a, b) => b.total - a.total);
+
+  const deals = catalog
+    .filter((product) => discountOf(product.price, product.oldPrice) > 0)
+    .sort((a, b) => discountOf(b.price, b.oldPrice) - discountOf(a.price, a.oldPrice))
+    .slice(0, 12);
+
+  const featured = catalog.filter((product) => product.featured).slice(0, 12);
   const newest = [...catalog]
     .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-    .slice(0, 4);
-  const deals = catalog.filter((product) => product.oldPrice).slice(0, 4);
+    .slice(0, 12);
+
+  const reviewTotal = catalog.reduce((sum, product) => sum + (product.reviews ?? 0), 0);
+  const ratingAverage = catalog.length
+    ? catalog.reduce((sum, product) => sum + (product.rating ?? 0), 0) / catalog.length
+    : 0;
+
+  const consoleRoot = roots.find((category) => category.name.includes('کنسول'));
+  const consoleIds = consoleRoot ? categoryIds(tree, consoleRoot.slug) : [];
+  const installImage = catalog.find(
+    (product) => consoleIds.includes(product.categoryId ?? -1) && product.image,
+  )?.image;
+
+  const proProduct =
+    catalog.find((product) => consoleIds.includes(product.categoryId ?? -1) && /پرو|pro/i.test(product.name)) ??
+    catalog.find((product) => consoleIds.includes(product.categoryId ?? -1) && product.image);
+  const topDeal = deals[0];
+  const maxDiscount = topDeal ? discountOf(topDeal.price, topDeal.oldPrice) : 0;
+
+  const heroSlides: HeroSlide[] = [
+    {
+      kicker: 'فروشگاه تخصصی کنسول و تجهیزات گیمینگ',
+      title: 'تجربه بازی،',
+      accent: 'در سطحی متفاوت',
+      text: 'جدیدترین کنسول‌ها و تجهیزات گیمینگ را کشف کن و برای تجربه بعدی خودت آماده شو.',
+      primary: { href: '/products', label: 'مشاهده محصولات' },
+      secondary: { href: '#deals', label: 'پیشنهادهای ویژه' },
+      stats: [
+        { value: fa(catalog.length), label: 'محصول' },
+        { value: fa(roots.length), label: 'دسته اصلی' },
+        { value: '۱۰ تا ۲۲', label: 'پاسخگویی' },
+      ],
+      media: <HeroArt className="h-auto w-full" />,
+    },
+    {
+      kicker: 'کنسول‌های بازی',
+      title: consoleRoot?.name ?? 'کنسول‌های بازی',
+      accent: `${fa(consoleRoot?.total ?? 0)} کالای موجود`,
+      text: site.short,
+      primary: {
+        href: consoleRoot ? `/products?cat=${encodeURIComponent(consoleRoot.slug)}` : '/products',
+        label: 'دیدن کنسول‌ها',
+      },
+      secondary: { href: '/products', label: 'همه محصولات' },
+      media: proProduct ? (
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm">
+          <Image
+            src={imageSrc(proProduct.image)}
+            alt={proProduct.name}
+            fill
+            unoptimized
+            sizes="(min-width: 1024px) 420px, 80vw"
+            className="object-contain drop-shadow-[0_28px_45px_rgba(0,0,0,0.55)]"
+          />
+        </div>
+      ) : (
+        <HeroArt className="h-auto w-full" />
+      ),
+    },
+    {
+      kicker: 'قیمت‌های ویژه امروز',
+      title: maxDiscount > 0 ? `تا ${fa(maxDiscount)}٪ تخفیف` : 'تخفیف‌های فروشگاه',
+      accent: 'روی تجهیزات گیمینگ',
+      text: homeSections.deals.sub,
+      primary: { href: '#deals', label: 'دیدن تخفیف‌ها' },
+      secondary: { href: '/products', label: 'همه محصولات' },
+      media: topDeal ? (
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm">
+          <Image
+            src={imageSrc(topDeal.image)}
+            alt={topDeal.name}
+            fill
+            unoptimized
+            sizes="(min-width: 1024px) 420px, 80vw"
+            className="object-contain drop-shadow-[0_28px_45px_rgba(0,0,0,0.55)]"
+          />
+        </div>
+      ) : (
+        <HeroArt className="h-auto w-full" />
+      ),
+    },
+  ];
 
   return (
-    <>
-      {/* Hero: dark stage, custom vector art, red light. */}
-      <section className="theme-dark relative overflow-hidden border-b border-line">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-0 w-2/3 bg-[radial-gradient(circle_at_60%_50%,rgba(197,22,28,0.22),transparent_65%)]"
-        />
-
-        <div className="container-page relative grid items-center gap-4 py-5 sm:gap-6 sm:py-8 lg:grid-cols-[0.92fr_1.08fr] lg:gap-4 lg:py-10">
-          <div className="order-1">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-zinc-200 sm:px-3 sm:py-1.5 sm:text-[11px]">
-              <span className="size-1.5 rounded-full bg-brand" />
-              فروشگاه تخصصی کنسول و تجهیزات گیمینگ
-            </span>
-
-            <h1 className="mt-3 text-[1.5rem] font-black leading-[1.4] text-ink sm:mt-5 sm:text-4xl sm:leading-[1.3] lg:text-[2.6rem]">
-              تجربه بازی،
-              <br />
-              <span className="text-brand-soft">در سطحی متفاوت</span>
-            </h1>
-
-            <p className="mt-3 max-w-md text-[13px] leading-6 text-zinc-400 sm:mt-4 sm:text-[15px] sm:leading-8">
-              جدیدترین کنسول‌ها و تجهیزات گیمینگ را کشف کن و برای تجربه بعدی خودت آماده شو.
-            </p>
-
-            <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-              <Link href="/products" className="btn btn-primary w-full !px-2 !text-[13px] sm:w-auto sm:!px-5 sm:!text-sm">
-                مشاهده محصولات
-                <ChevronLeft className="size-4" />
-              </Link>
-              <Link
-                href="#deals"
-                className="btn w-full border border-white/20 bg-transparent !px-2 !text-[13px] text-white hover:border-white/40 hover:bg-white/5 hover:text-white sm:w-auto sm:!px-5 sm:!text-sm"
-              >
-                مشاهده پیشنهادهای ویژه
-              </Link>
-            </div>
-
-            <ul className="mt-7 hidden flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-zinc-500 sm:flex">
-              <li className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-brand-soft" /> تضمین اصالت کالا</li>
-              <li className="flex items-center gap-1.5"><Truck className="size-3.5 text-brand-soft" /> ارسال به تمام نقاط کشور</li>
-              <li className="flex items-center gap-1.5"><Headphones className="size-3.5 text-brand-soft" /> مشاوره رایگان</li>
-            </ul>
-          </div>
-
-          <div className="order-2 -mx-4 sm:mx-0">
-            <HeroArt className="h-auto w-full" />
-          </div>
-        </div>
+    <div className="container-page space-y-3 py-3 sm:space-y-4 sm:py-5">
+      {/* Hero slider. */}
+      <section className="card-block overflow-hidden">
+        <h1 className="sr-only">پی‌اس پاشا، فروشگاه تخصصی کنسول، بازی و لوازم جانبی گیمینگ</h1>
+        <HeroSlider slides={heroSlides} />
       </section>
 
-      <section className="border-b border-line bg-surface py-4 sm:py-6">
-        <div className="container-page grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+      {/* Trust strip. */}
+      <Block className="!py-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
           {trustItems.map((item) => (
-            <div key={item.title} className="flex items-center gap-2 sm:gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand sm:size-11 sm:rounded-xl">
-                <item.icon className="size-4 sm:size-5" />
+            <div key={item.title} className="flex items-center gap-2">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand sm:size-9">
+                <item.icon className="size-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold leading-5 sm:text-sm">{item.title}</p>
-                <p className="hidden text-xs text-zinc-500 sm:block">{item.desc}</p>
+                <p className="truncate text-[11px] font-bold sm:text-xs">{item.title}</p>
+                <p className="hidden truncate text-[10px] text-zinc-500 sm:block">{item.desc}</p>
               </div>
             </div>
           ))}
         </div>
-      </section>
+      </Block>
 
-      <section className="container-page py-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-black">{homeSections.categories.title}</h2>
-            <p className="mt-2 text-sm text-zinc-500">{site.short}</p>
-          </div>
-          <Link href="/products" className="text-sm font-bold text-brand hover:text-brand-soft">
-            همه محصولات ←
-          </Link>
-        </div>
+      {/* Categories as colored promo tiles. */}
+      <Block>
+        <BlockHead title={homeSections.categories.title} href="/products" linkLabel="همه محصولات" />
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {roots.map((category) => {
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          {roots.map((category, index) => {
             const Icon = categoryIcon(category.icon);
             const ids = categoryIds(tree, category.slug);
             const cover =
-              category.image ?? catalog.find((product) => ids.includes(product.categoryId ?? -1))?.image;
+              category.image ??
+              catalog.find((product) => ids.includes(product.categoryId ?? -1) && product.image)?.image;
+
             return (
               <Link
                 key={category.slug}
                 href={`/products?cat=${encodeURIComponent(category.slug)}`}
-                className="group relative overflow-hidden rounded-2xl border border-line bg-panel"
+                className={`group relative flex min-h-32 items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-bl ${
+                  promoThemes[index % promoThemes.length]
+                } p-3 text-white`}
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-surface">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.16),transparent_55%)]"
+                />
+
+                <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-white/95 p-1 sm:size-24">
                   {cover ? (
                     <Image
                       src={imageSrc(cover)}
                       alt={category.name}
                       fill
                       unoptimized
-                      sizes="(min-width: 1024px) 300px, 50vw"
-                      className="object-cover transition duration-500 group-hover:scale-105"
+                      sizes="112px"
+                      className="object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.4)] transition duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <span className="grid h-full place-items-center text-zinc-600">
+                    <span className="grid h-full place-items-center text-white/40">
                       <Icon className="size-10" />
                     </span>
                   )}
                 </div>
-                <div className="flex items-center justify-between gap-2 p-4">
-                  <div>
-                    <h3 className="text-sm font-bold">{category.name}</h3>
-                    <p className="mt-1 text-xs text-zinc-500">{fa(category.total)} محصول</p>
-                  </div>
-                  <ChevronLeft className="size-4 shrink-0 text-zinc-600 transition group-hover:text-brand" />
+
+                <div className="relative flex min-w-0 flex-1 flex-col items-end gap-1 text-right">
+                  <span className="text-[10px] text-white/70">{fa(category.total)} محصول</span>
+                  <h3 className="text-sm font-black leading-6 sm:text-base">{category.name}</h3>
+                  <span className="chip mt-1 bg-black/30 text-white">
+                    مشاهده و خرید
+                    <ChevronLeft className="size-3" />
+                  </span>
                 </div>
               </Link>
             );
           })}
         </div>
-      </section>
+      </Block>
 
-      <section className="container-page pb-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-black">{homeSections.featured.title}</h2>
-            <p className="mt-2 text-sm text-zinc-500">{homeSections.featured.sub}</p>
+      {/* Deals. */}
+      {deals.length > 0 && (
+        <Block id="deals">
+          <div className="mb-3.5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sale">
+                <span className="size-1.5 rounded-full bg-sale" />
+                قیمت‌های ویژه امروز
+              </span>
+              <h2 className="mt-1 text-base font-black sm:text-lg">{homeSections.deals.title}</h2>
+            </div>
+            <DealsTimer />
           </div>
-          <Link href="/products" className="btn btn-ghost">
-            کاتالوگ کامل
-          </Link>
-        </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+          <ProductCarousel href="/products" linkLabel="همه تخفیف‌ها">
+            {deals.map((product) => (
+              <ProductCard key={product.slug} product={product} />
+            ))}
+          </ProductCarousel>
+        </Block>
+      )}
+
+      {/* Featured. */}
+      <Block>
+        <BlockHead
+          title={homeSections.featured.title}
+          sub={homeSections.featured.sub}
+          href="/products"
+          linkLabel="نمایش همه محصولات"
+        />
+        <ProductCarousel>
           {featured.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
-        </div>
-      </section>
+        </ProductCarousel>
+      </Block>
 
-      {deals.length > 0 && (
-        <section id="deals" className="theme-dark border-y border-line py-14">
-          <div className="container-page">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <span className="text-xs font-bold text-brand-soft">قیمت‌های ویژه</span>
-                <h2 className="mt-2 text-2xl font-black text-ink">{homeSections.deals.title}</h2>
-                <p className="mt-2 text-sm text-zinc-400">{homeSections.deals.sub}</p>
-              </div>
-              <Link href="/products" className="btn btn-primary">
-                دیدن همه تخفیف‌ها
-              </Link>
-            </div>
-
-            <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-              {deals.map((product) => (
-                <ProductCard key={product.slug} product={product} />
-              ))}
-            </div>
+      {/* Brands. */}
+      <Block className="!py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <span className="text-[11px] font-bold text-zinc-500">برندهای موجود</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-7">
+            {brands.map((brand) => (
+              <span
+                key={brand}
+                dir="ltr"
+                className="text-[13px] font-black tracking-wide text-zinc-600 transition hover:text-brand sm:text-sm"
+              >
+                {brand}
+              </span>
+            ))}
           </div>
-        </section>
-      )}
+        </div>
+      </Block>
 
-      <section className="container-page py-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* Install service. */}
+      <section className="card-block theme-dark overflow-hidden">
+        <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-8">
           <div>
-            <h2 className="text-2xl font-black">{homeSections.newest.title}</h2>
-            <p className="mt-2 text-sm text-zinc-500">{homeSections.newest.sub}</p>
-          </div>
-          <Link href="/products" className="text-sm font-bold text-brand hover:text-brand-soft">
-            همه محصولات ←
-          </Link>
-        </div>
-
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-          {newest.map((product) => (
-            <ProductCard key={product.slug} product={product} />
-          ))}
-        </div>
-      </section>
-
-      <section className="container-page pb-14">
-        <div className="theme-dark overflow-hidden rounded-3xl border border-line">
-          <div className="grid items-center gap-6 p-6 sm:p-10 lg:grid-cols-[1fr_auto]">
-            <div>
-              <h2 className="text-xl font-black text-ink sm:text-2xl">{installService.title}</h2>
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-zinc-400">{installService.text}</p>
-            </div>
-            <Link href="/contact" className="btn btn-primary w-full sm:w-auto">
+            <span className="text-[11px] font-bold text-brand-soft">خدمات فروشگاه</span>
+            <h2 className="mt-1.5 text-base font-black text-ink sm:text-xl">{installService.title}</h2>
+            <p className="mt-2 max-w-2xl text-[12px] leading-6 text-zinc-400 sm:text-sm sm:leading-7">
+              {installService.text}
+            </p>
+            <Link href="/contact" className="btn btn-primary mt-3.5 w-full sm:mt-4 sm:w-auto">
               {installService.cta}
               <ChevronLeft className="size-4" />
             </Link>
           </div>
+
+          <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-white/10 bg-[radial-gradient(circle_at_40%_50%,rgba(197,22,28,0.32),transparent_65%)] sm:aspect-[16/10]">
+            {installImage ? (
+              <Image
+                src={imageSrc(installImage)}
+                alt="کنسول بازی"
+                fill
+                unoptimized
+                sizes="(min-width: 1024px) 420px, 100vw"
+                className="object-contain p-5 sm:p-7"
+              />
+            ) : null}
+          </div>
         </div>
       </section>
 
-      <section className="container-page pb-16">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {returnPolicy.promises.map((item, index) => ({ ...item, icon: [BadgeCheck, ShieldCheck, Truck, Headphones][index] })).map((item) => (
-            <div key={item.title} className="rounded-2xl border border-line bg-panel p-5">
-              <item.icon className="size-6 text-brand" />
-              <h3 className="mt-3 text-sm font-bold">{item.title}</h3>
-              <p className="mt-2 text-xs leading-6 text-zinc-500">{item.text}</p>
+      {/* Newest. */}
+      <Block>
+        <BlockHead
+          title={homeSections.newest.title}
+          sub={homeSections.newest.sub}
+          href="/products"
+          linkLabel="نمایش همه محصولات"
+        />
+        <ProductCarousel>
+          {newest.map((product) => (
+            <ProductCard key={product.slug} product={product} />
+          ))}
+        </ProductCarousel>
+      </Block>
+
+      {/* Rating summary. */}
+      <Block>
+        <div className="grid gap-4 sm:grid-cols-3 sm:items-center">
+          <div>
+            <h2 className="text-base font-black sm:text-lg">رضایت مشتریان</h2>
+            <p className="mt-1 text-[11px] leading-6 text-zinc-500">
+              امتیازها و تعداد نظرها از صفحه محصولات فروشگاه خوانده می‌شود.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 sm:justify-center">
+            <span className="whitespace-nowrap text-2xl font-black leading-none text-ink">
+              {fa(Number(ratingAverage.toFixed(1)))}
+            </span>
+            <div>
+              <div className="flex gap-0.5">
+                {[0, 1, 2, 3, 4].map((index) => (
+                  <Star key={index} className="size-3.5 fill-amber-400 text-amber-400" />
+                ))}
+              </div>
+              <p className="mt-1 text-[10px] text-zinc-500">میانگین امتیاز از ۵</p>
             </div>
+          </div>
+
+          <div className="flex items-center gap-3 sm:justify-center">
+            <Quote className="size-6 shrink-0 text-brand" />
+            <div>
+              <p className="whitespace-nowrap text-2xl font-black leading-none text-ink">{fa(reviewTotal)}</p>
+              <p className="mt-1 text-[10px] text-zinc-500">نظر ثبت‌شده برای محصولات</p>
+            </div>
+          </div>
+        </div>
+      </Block>
+
+      {/* Promises. */}
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        {returnPolicy.promises.map((item, index) => {
+          const Icon = [BadgeCheck, ShieldCheck, Truck, Headphones][index] ?? BadgeCheck;
+          return (
+            <div key={item.title} className="card-block p-4">
+              <Icon className="size-5 text-brand" />
+              <h3 className="mt-2 text-[12px] font-bold">{item.title}</h3>
+              <p className="mt-1.5 text-[11px] leading-5 text-zinc-500">{item.text}</p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Blog. */}
+      <Block>
+        <BlockHead title="از وبلاگ پی‌اس پاشا" sub="راهنما و خواندنی‌های دنیای گیم" href="/blog" linkLabel="همه نوشته‌ها" />
+
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {posts.slice(0, 4).map((post) => (
+            <Link
+              key={post.slug}
+              href={`/blog/${post.slug}`}
+              className="group flex flex-col overflow-hidden rounded-xl bg-surface p-2.5 transition hover:bg-[#eceef2]"
+            >
+              <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-[linear-gradient(135deg,#c5161c,#7a0d11)]">
+                <div className="absolute inset-0 flex items-center justify-center gap-2.5 text-xl text-white/25">
+                  <span>✕</span>
+                  <span>○</span>
+                  <span>□</span>
+                  <span>△</span>
+                </div>
+              </div>
+              <span className="mt-2 text-[10px] text-zinc-600">{formatDate(post.date)}</span>
+              <h3 className="mt-1 line-clamp-2 text-[12px] font-bold leading-5 text-zinc-300 group-hover:text-brand">
+                {post.title}
+              </h3>
+            </Link>
           ))}
         </div>
-      </section>
+      </Block>
 
-      <section className="container-page max-w-3xl pb-20">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-black">{faqContent.title}</h2>
-            <p className="mt-2 text-sm text-zinc-500">{faqContent.lead}</p>
-          </div>
-          <Link href="/faq" className="text-sm font-bold text-brand hover:text-brand-soft">
-            {homeSections.faqLink} ←
-          </Link>
-        </div>
-        <div className="mt-6 space-y-3">
+      {/* FAQ. */}
+      <Block>
+        <BlockHead title={faqContent.title} sub={faqContent.lead} href="/faq" linkLabel={homeSections.faqLink} />
+        <div className="space-y-2">
           {faqs.map((faq) => (
-            <details key={faq.q} className="group rounded-2xl border border-line bg-panel p-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold">
+            <details key={faq.q} className="group rounded-xl bg-surface p-3.5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[12px] font-bold">
                 {faq.q}
-                <span className="text-lg text-zinc-500 transition group-open:rotate-45">+</span>
+                <span className="text-base leading-none text-zinc-500 transition group-open:rotate-45">+</span>
               </summary>
-              <p className="mt-3 text-sm leading-7 text-zinc-500">{faq.a}</p>
+              <p className="mt-2 text-[12px] leading-6 text-zinc-500">{faq.a}</p>
             </details>
           ))}
         </div>
-      </section>
-    </>
+      </Block>
+    </div>
   );
 }

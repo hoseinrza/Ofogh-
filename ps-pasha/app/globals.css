@@ -6,12 +6,13 @@
   --font-sans: "Vazirmatn", ui-sans-serif, system-ui, Tahoma, sans-serif;
   --color-brand: #c5161c;
   --color-brand-soft: #a5131a;
+  --color-sale: #ff7700;
   --color-night: #ffffff;
   --color-panel: #ffffff;
-  --color-surface: #f5f5f7;
-  --color-line: #e7e8ec;
+  --color-surface: #f1f2f5;
+  --color-line: #eceef2;
   --color-ink: #202127;
-  --color-footer: #f5f5f7;
+  --color-footer: #f1f2f5;
   --color-accent: #15161a;
   --color-ok: #16865a;
   --color-warn: #d99a19;
@@ -31,13 +32,12 @@
 
   body {
     overflow-x: hidden;
-    background-color: var(--color-night);
+    background-color: #f6f7f9;
     background-image:
       var(--ps-shapes),
-      radial-gradient(900px 420px at 85% -10%, rgba(197, 22, 28, 0.07), transparent 70%),
-      radial-gradient(700px 380px at 5% 0%, rgba(197, 22, 28, 0.04), transparent 70%);
-    background-repeat: repeat, no-repeat, no-repeat;
-    background-size: 190px 190px, auto, auto;
+      radial-gradient(900px 420px at 85% -10%, rgba(197, 22, 28, 0.06), transparent 70%);
+    background-repeat: repeat, no-repeat;
+    background-size: 190px 190px, auto;
     color: var(--color-ink);
   }
 
@@ -112,19 +112,36 @@ html[data-theme="dark"] body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    border-radius: 0.9rem;
-    padding: 0.75rem 1.4rem;
-    font-size: 0.9rem;
-    font-weight: 700;
+    gap: 0.4rem;
+    border-radius: 0.7rem;
+    padding: 0.6rem 1.1rem;
+    font-size: 0.85rem;
+    font-weight: 800;
     transition: all 0.2s ease;
     white-space: nowrap;
+  }
+
+  /* White rounded block, the base of every home section. */
+  .card-block {
+    background: var(--color-panel);
+    border-radius: 1.15rem;
+    box-shadow: 0 18px 40px -34px rgba(16, 18, 24, 0.55);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 0.5rem;
+    padding: 0.28rem 0.55rem;
+    font-size: 0.68rem;
+    font-weight: 700;
   }
 
   .btn-primary {
     background: #c5161c;
     color: #fff;
-    box-shadow: 0 10px 26px -14px rgba(197, 22, 28, 0.9);
+    box-shadow: 0 10px 22px -14px rgba(197, 22, 28, 0.9);
   }
 
   .btn-primary:hover {
@@ -141,5 +158,28 @@ html[data-theme="dark"] body {
   .btn-ghost:hover {
     border-color: #c5161c;
     color: #c5161c;
+  }
+}
+
+/* Hero slider auto-play progress bar. */
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-progress-bar {
+  transform-origin: right;
+  animation-name: hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-progress-bar {
+    animation: none;
   }
 }

@@ -56,11 +56,15 @@ export default async function ProductPage({ params }: Props) {
             <div className="text-2xl font-black text-ink">{toman(product.price)}</div>
 
             <div className="mt-4">
-              <AddToCart slug={product.slug} full />
+              <AddToCart slug={product.slug} full disabled={!product.inStock} />
             </div>
 
-            <p className="mt-3 text-center text-xs text-zinc-500">
-              {product.inStock ? 'موجود در انبار · ارسال از تهران' : 'ناموجود'}
+            <p className={`mt-3 text-center text-xs ${product.inStock ? 'text-zinc-500' : 'font-bold text-brand'}`}>
+              {!product.inStock
+                ? 'این کالا فعلا ناموجود است. برای اطلاع از موجودی تماس بگیرید.'
+                : product.stock && product.stock <= 3
+                  ? `فقط ${fa(product.stock)} عدد در انبار`
+                  : 'موجود در انبار · ارسال از تهران'}
             </p>
           </div>
 
@@ -102,7 +106,7 @@ export default async function ProductPage({ params }: Props) {
         </section>
       )}
 
-      <BuyBar slug={product.slug} price={product.price} />
+      <BuyBar slug={product.slug} price={product.price} inStock={product.inStock} />
     </div>
   );
 }

@@ -6,21 +6,23 @@ import { categoryIcon } from './category-icons';
 import type { Category } from '@/lib/catalog';
 import { fa } from '@/lib/format';
 
-export default function MegaMenu({ categories }: { categories: Category[] }) {
+export default function MegaMenu({ categories, active = false }: { categories: Category[]; active?: boolean }) {
   const roots = categories.slice(0, 4);
 
   return (
-    <div className="group relative">
+    <div className="group">
       <Link
         href="/products"
-        className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-zinc-400 transition group-hover:text-ink"
+        className={`flex shrink-0 items-center gap-1 rounded-lg px-3 py-2 text-[13px] font-bold transition ${
+          active ? 'bg-brand/10 text-brand' : 'text-zinc-400 hover:bg-surface hover:text-ink'
+        }`}
         aria-haspopup="true"
       >
         فروشگاه
         <ChevronDown className="size-3.5 transition duration-200 group-hover:rotate-180" />
       </Link>
 
-      <div className="invisible fixed left-1/2 top-16 z-50 w-[56rem] max-w-[calc(100vw-3rem)] -translate-x-1/2 pt-2 opacity-0 transition duration-200 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+      <div className="invisible absolute right-0 top-full z-50 w-[min(56rem,calc(100vw-2rem))] pt-2 opacity-0 transition duration-200 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
         <div className="overflow-hidden rounded-3xl border border-line bg-panel shadow-2xl shadow-black/10">
           <div className="flex items-center justify-between border-b border-line px-6 py-4">
             <span className="text-xs font-bold text-zinc-500">دسته‌بندی‌های فروشگاه</span>

@@ -24,6 +24,7 @@ export type ApiProduct = {
   rating: number;
   reviewsCount: number;
   stock: number;
+  inStock?: boolean;
   isFeatured: boolean;
   image: string;
   images?: string[];
