@@ -1,7 +1,94 @@
+use laravel::http::{Created, NoContent};
+use laravel::model::{create, update};
 use laravel::prelude::*;
+use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::models::Coupon;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CouponSummary {
+    id: i64,
+    code: String,
+    label: String,
+    discount_percent: Option<i32>,
+    discount_amount: Option<i64>,
+    max_discount: Option<i64>,
+    is_active: bool,
+}
+
+pub async fn index() -> laravel::Result<Json<Value>> {
+    let coupons = Coupon::query().order_by(Coupon::id.desc()).get().await?;
+    let summaries: Vec<CouponSummary> = coupons
+        .into_iter()
+        .map(|c| CouponSummary {
+            id: c.id,
+            code: c.code,
+            label: c.label,
+            discount_percent: c.discount_percent,
+            discount_amount: c.discount_amount,
+            max_discount: c.max_discount,
+            is_active: c.is_active,
+        })
+        .collect();
+    Ok(Json(json!({ "success": true, "data": summaries })))
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct StoreCoupon {
+    #[validate(required, max_length(60))]
+    pub code: String,
+    #[validate(required, max_length(120))]
+    pub label: String,
+    pub discount_percent: Option<i32>,
+    pub discount_amount: Option<i64>,
+    pub max_discount: Option<i64>,
+    pub is_active: Option<bool>,
+}
+
+pub async fn store(Valid(input): Valid<StoreCoupon>) -> laravel::Result<Created<Coupon>> {
+    let coupon = create!(Coupon {
+        code: input.code.trim().to_uppercase(),
+        label: input.label,
+        discount_percent: input.discount_percent,
+        discount_amount: input.discount_amount,
+        max_discount: input.max_discount,
+        is_active: input.is_active.unwrap_or(true),
+    })
+    .await?;
+    Ok(Created(coupon))
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct UpdateCoupon {
+    #[validate(max_length(60))]
+    pub code: Option<String>,
+    #[validate(max_length(120))]
+    pub label: Option<String>,
+    pub discount_percent: Option<i32>,
+    pub discount_amount: Option<i64>,
+    pub max_discount: Option<i64>,
+    pub is_active: Option<bool>,
+}
+
+pub async fn update(mut coupon: Coupon, Valid(input): Valid<UpdateCoupon>) -> laravel::Result<Json<Coupon>> {
+    let code = input.code.map(|c| c.trim().to_uppercase()).unwrap_or_else(|| coupon.code.clone());
+    let label = input.label.unwrap_or_else(|| coupon.label.clone());
+    let discount_percent = input.discount_percent.or(coupon.discount_percent);
+    let discount_amount = input.discount_amount.or(coupon.discount_amount);
+    let max_discount = input.max_discount.or(coupon.max_discount);
+    let is_active = input.is_active.unwrap_or(coupon.is_active);
+    update!(coupon { code, label, discount_percent, discount_amount, max_discount, is_active }).await?;
+    Ok(Json(coupon))
+}
+
+pub async fn destroy(coupon: Coupon) -> laravel::Result<NoContent> {
+    coupon.delete().await?;
+    Ok(NoContent)
+}
 
 #[laravel::query]
 pub struct CouponCheck {

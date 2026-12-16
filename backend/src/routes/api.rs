@@ -43,6 +43,21 @@ pub fn routes(route: &mut Router) {
         .middleware(Authenticate::via::<ApiTokens>())
         .middleware(ensure_admin);
 
+    route.get("/coupons", coupons::index)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+    route
+        .post("/coupons", coupons::store)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+    route
+        .patch("/coupons/{coupon}", coupons::update)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+    route
+        .delete("/coupons/{coupon}", coupons::destroy)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
     route.get("/coupons/validate", coupons::validate);
 
     route.get("/hero-banners", hero_banners::index);

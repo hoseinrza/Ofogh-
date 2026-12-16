@@ -53,6 +53,16 @@ export type ApiTag = {
   description: string;
 };
 
+export type ApiCoupon = {
+  id: number;
+  code: string;
+  label: string;
+  discountPercent: number | null;
+  discountAmount: number | null;
+  maxDiscount: number | null;
+  isActive: boolean;
+};
+
 export type ApiHeroBanner = {
   id: number;
   image: string;

@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart3, Boxes, ShoppingCart, Users, LayoutDashboard, ExternalLink, Tags, FolderTree, ImageIcon, Menu, X } from 'lucide-react';
+import { BarChart3, Boxes, ShoppingCart, Users, LayoutDashboard, ExternalLink, Tags, FolderTree, ImageIcon, Menu, X, Ticket } from 'lucide-react';
 
 const MENU = [
   { key: 'overview', label: 'نمای کلی', icon: LayoutDashboard, href: '/admin' },
   { key: 'products', label: 'محصولات', icon: Boxes, href: '/admin/products' },
   { key: 'categories', label: 'دسته‌بندی‌ها', icon: FolderTree, href: '/admin/categories' },
   { key: 'tags', label: 'تگ‌ها', icon: Tags, href: '/admin/tags' },
+  { key: 'coupons', label: 'کدهای تخفیف', icon: Ticket, href: '/admin/coupons' },
   { key: 'hero', label: 'بنرهای هیرو', icon: ImageIcon, href: '/admin/hero-banners' },
   { key: 'orders', label: 'سفارش‌ها', icon: ShoppingCart, href: '/admin/orders' },
   { key: 'users', label: 'کاربران', icon: Users, href: '/admin/users' },
