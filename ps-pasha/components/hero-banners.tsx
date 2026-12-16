@@ -24,7 +24,7 @@ export default function HeroBanners({
   }, [images.length, interval]);
 
   return (
-    <div className="relative w-full overflow-hidden aspect-[16/9]">
+    <div className="relative w-full overflow-hidden aspect-[16/9] bg-black">
       {images.map((src, i) => (
         <Image
           key={src}
@@ -34,7 +34,7 @@ export default function HeroBanners({
           unoptimized
           priority={i === 0}
           sizes="100vw"
-          className={`object-cover transition-opacity duration-700 ${
+          className={`object-contain transition-opacity duration-700 ${
             i === index ? 'opacity-100' : 'opacity-0'
           }`}
         />
