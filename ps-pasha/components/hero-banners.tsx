@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 /** Full-width hero banner carousel: shows only the images. */
 export default function HeroBanners({
@@ -38,6 +39,27 @@ export default function HeroBanners({
           }`}
         />
       ))}
+
+      {images.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={() => setIndex((i) => (i - 1 + images.length) % images.length)}
+            aria-label="بنر قبلی"
+            className="absolute right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition hover:bg-brand"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIndex((i) => (i + 1) % images.length)}
+            aria-label="بنر بعدی"
+            className="absolute left-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition hover:bg-brand"
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+        </>
+      )}
 
       {images.length > 1 && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
