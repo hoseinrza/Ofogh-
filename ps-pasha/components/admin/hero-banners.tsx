@@ -6,15 +6,20 @@ import { api, ApiError, type ApiHeroBanner } from '@/lib/api';
 
 export default function AdminHeroBanners() {
   const [items, setItems] = useState<ApiHeroBanner[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
     try {
       const res = await api<{ data: ApiHeroBanner[] }>('/api/hero-banners/admin');
       setItems(res.data);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'فهرست دریافت نشد.');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -81,6 +86,12 @@ export default function AdminHeroBanners() {
       {message && <p className="text-xs text-ok">{message}</p>}
       {error && <p className="text-xs text-red-400">{error}</p>}
 
+      {loading && <p className="text-sm text-zinc-500">در حال بارگذاری...</p>}
+      {!loading && items.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-line bg-panel p-8 text-center text-sm text-zinc-500">
+          هنوز بنری اضافه نشده است. با دکمه «افزودن بنر» یک تصویر ۳×۱ اضافه کنید.
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((b, i) => (
           <div key={b.id} className="overflow-hidden rounded-2xl border border-line bg-panel">

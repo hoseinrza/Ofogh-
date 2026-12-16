@@ -1,4 +1,4 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 const TOKEN_KEY = 'ps-pasha-token';
 
 export type ApiUser = {
@@ -26,6 +26,7 @@ export type ApiProduct = {
   stock: number;
   inStock?: boolean;
   isFeatured: boolean;
+  tags?: number[];
   image: string;
   images?: string[];
   description: string;

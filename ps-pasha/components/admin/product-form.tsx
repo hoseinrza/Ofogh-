@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { api, ApiError, type ApiCategory, type ApiProduct } from '@/lib/api';
+import { api, ApiError, type ApiCategory, type ApiProduct, type ApiTag } from '@/lib/api';
 
 type Draft = {
   name: string;
   slug: string;
   categoryId: number;
+  tagIds: number[];
   price: string;
   oldPrice: string;
   stock: string;
@@ -20,6 +21,7 @@ type Draft = {
 export default function ProductForm({ productId }: { productId: number | null }) {
   const router = useRouter();
   const [categories, setCategories] = useState<ApiCategory[]>([]);
+  const [tags, setTags] = useState<ApiTag[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -30,9 +32,13 @@ export default function ProductForm({ productId }: { productId: number | null })
     let active = true;
     (async () => {
       try {
-        const cats = await api<{ data: ApiCategory[] }>('/api/categories');
+        const [cats, tagsRes] = await Promise.all([
+          api<{ data: ApiCategory[] }>('/api/categories'),
+          api<{ data: ApiTag[] }>('/api/tags'),
+        ]);
         if (!active) return;
         setCategories(cats.data);
+        setTags(tagsRes.data);
         if (productId) {
           const p = await api<{ data: ApiProduct }>(`/api/products/${productId}`);
           if (!active) return;
@@ -41,6 +47,7 @@ export default function ProductForm({ productId }: { productId: number | null })
             name: product.name,
             slug: product.slug,
             categoryId: product.categoryId,
+            tagIds: product.tags ?? [],
             price: String(product.price),
             oldPrice: product.oldPrice ? String(product.oldPrice) : '',
             stock: String(product.stock),
@@ -50,7 +57,7 @@ export default function ProductForm({ productId }: { productId: number | null })
           });
         } else {
           setDraft({
-            name: '', slug: '', categoryId: cats.data[0]?.id ?? 1, price: '', oldPrice: '', stock: '0',
+            name: '', slug: '', categoryId: cats.data[0]?.id ?? 1, tagIds: [], price: '', oldPrice: '', stock: '0',
             image: '', description: '', isFeatured: false,
           });
         }
@@ -82,6 +89,7 @@ export default function ProductForm({ productId }: { productId: number | null })
       name: draft.name,
       slug: draft.slug,
       category_id: draft.categoryId,
+      tags: draft.tagIds,
       price: Number(draft.price),
       old_price: draft.oldPrice ? Number(draft.oldPrice) : null,
       stock: Number(draft.stock),
@@ -166,21 +174,43 @@ export default function ProductForm({ productId }: { productId: number | null })
             <h3 className="text-sm font-bold">دسته و قیمت</h3>
             <label className="block">
               <span className="mb-1 block text-xs text-zinc-400">دسته</span>
-              <select value={draft.categoryId} onChange={(e) => setDraft({ ...draft, categoryId: Number(e.target.value) })} className="w-full rounded-xl border border-line bg-night px-3 py-2 text-sm outline-none focus:border-brand/70">
+              <select value={draft.categoryId} onChange={(e) => setDraft({ ...draft, categoryId: Number(e.target.value) })} className="w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-brand/70">
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
             <label className="block">
+              <span className="mb-1 block text-xs text-zinc-400">تگ‌ها</span>
+              <div className="max-h-32 overflow-y-auto rounded-xl border border-line bg-night p-2 text-sm">
+                {tags.length === 0 && <span className="text-xs text-zinc-500">تگی ثبت نشده.</span>}
+                {tags.map((t) => (
+                  <label key={t.id} className="flex items-center gap-2 py-1 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={draft.tagIds.includes(t.id)}
+                      onChange={(e) => {
+                        const next = e.target.checked
+                          ? [...draft.tagIds, t.id]
+                          : draft.tagIds.filter((id) => id !== t.id);
+                        setDraft({ ...draft, tagIds: next });
+                      }}
+                      className="size-4 accent-[var(--color-brand)]"
+                    />
+                    {t.name}
+                  </label>
+                ))}
+              </div>
+            </label>
+            <label className="block">
               <span className="mb-1 block text-xs text-zinc-400">قیمت (تومان)</span>
-              <input value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} type="number" min={0} dir="ltr" required className="w-full rounded-xl border border-line bg-night px-3 py-2 text-sm outline-none focus:border-brand/70" />
+              <input value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} type="number" min={0} dir="ltr" required className="w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-brand/70" />
             </label>
             <label className="block">
               <span className="mb-1 block text-xs text-zinc-400">قیمت قبل از تخفیف</span>
-              <input value={draft.oldPrice} onChange={(e) => setDraft({ ...draft, oldPrice: e.target.value })} type="number" min={0} dir="ltr" className="w-full rounded-xl border border-line bg-night px-3 py-2 text-sm outline-none focus:border-brand/70" />
+              <input value={draft.oldPrice} onChange={(e) => setDraft({ ...draft, oldPrice: e.target.value })} type="number" min={0} dir="ltr" className="w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-brand/70" />
             </label>
             <label className="block">
               <span className="mb-1 block text-xs text-zinc-400">موجودی</span>
-              <input value={draft.stock} onChange={(e) => setDraft({ ...draft, stock: e.target.value })} type="number" min={0} dir="ltr" required className="w-full rounded-xl border border-line bg-night px-3 py-2 text-sm outline-none focus:border-brand/70" />
+              <input value={draft.stock} onChange={(e) => setDraft({ ...draft, stock: e.target.value })} type="number" min={0} dir="ltr" required className="w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-brand/70" />
             </label>
           </div>
 

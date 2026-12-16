@@ -29,6 +29,8 @@ pub struct Product {
     pub image: String,
     #[default]
     pub gallery: serde_json::Value,
+    #[default]
+    pub tags: serde_json::Value,
     pub specs: serde_json::Value,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

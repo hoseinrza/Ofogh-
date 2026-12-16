@@ -110,6 +110,7 @@ pub struct StoreProduct {
     pub image: Option<String>,
     #[validate(max_length(2000))]
     pub description: Option<String>,
+    pub tags: Option<Vec<i64>>,
 }
 
 pub async fn store(Valid(input): Valid<StoreProduct>) -> laravel::Result<Created<Value>> {
@@ -148,6 +149,7 @@ pub async fn store(Valid(input): Valid<StoreProduct>) -> laravel::Result<Created
             .unwrap_or_else(|| "/assets/images/product_minimal_headphones_1790508999251.jpg".to_string()),
         gallery: json!([]),
         specs: json!({}),
+        tags: json!(input.tags.clone().unwrap_or_default()),
     })
     .await?;
 
@@ -174,6 +176,7 @@ pub struct UpdateProduct {
     pub image: Option<String>,
     #[validate(max_length(2000))]
     pub description: Option<String>,
+    pub tags: Option<Vec<i64>>,
 }
 
 pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) -> laravel::Result<Json<Value>> {
@@ -195,6 +198,10 @@ pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) ->
         .filter(|image| !image.trim().is_empty())
         .unwrap_or_else(|| product.image.clone());
     let description = input.description.unwrap_or_else(|| product.description.clone());
+    let tags = input
+        .tags
+        .map(|ids| json!(ids))
+        .unwrap_or_else(|| product.tags.clone());
 
     let category = Category::find(category_id).await?;
 
@@ -225,6 +232,7 @@ pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) ->
         is_featured,
         image: image.clone(),
         description: description.clone(),
+        tags: tags.clone(),
     })
     .await?;
 
@@ -264,6 +272,7 @@ pub fn product_json(product: &Product, category: Option<&Category>) -> Value {
         "images": gallery(product),
         "description": product.description,
         "specs": product.specs,
+        "tags": product.tags,
     })
 }
 
