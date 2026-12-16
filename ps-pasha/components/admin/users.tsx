@@ -9,8 +9,13 @@ import { faDate } from '@/lib/labels';
 export default function AdminUsers() {
   const { user: me } = useSession();
   const [users, setUsers] = useState<ApiUser[]>([]);
+  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
+
+  const filtered = query.trim()
+    ? users.filter((u) => (u.name + ' ' + u.email + ' ' + (u.phone ?? '')).toLowerCase().includes(query.trim().toLowerCase()))
+    : users;
 
   const load = useCallback(async () => {
     try {
@@ -54,7 +59,15 @@ export default function AdminUsers() {
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-zinc-500">{users.length.toLocaleString('fa-IR')} کاربر</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="جستجوی کاربر (نام، ایمیل، موبایل)..."
+          className="w-72 rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-brand/70"
+        />
+        <p className="text-sm text-zinc-500">{filtered.length.toLocaleString('fa-IR')} کاربر</p>
+      </div>
       {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">{error}</p>}
 
       <div className="overflow-x-auto rounded-2xl border border-line bg-panel">
@@ -70,7 +83,7 @@ export default function AdminUsers() {
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {users.map((user) => (
+            {filtered.map((user) => (
               <tr key={user.id} className="hover:bg-night/60">
                 <td className="px-4 py-3 font-bold">{user.name}</td>
                 <td className="px-4 py-3 text-xs text-zinc-400" dir="ltr">

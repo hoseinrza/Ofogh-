@@ -88,6 +88,7 @@ pub struct StoreCategory {
     pub slug: String,
     #[validate(required, max_length(40))]
     pub icon: String,
+    pub parent_id: Option<i64>,
 }
 
 pub async fn store(Valid(input): Valid<StoreCategory>) -> laravel::Result<Created<Category>> {
@@ -105,14 +106,19 @@ pub struct UpdateCategory {
     pub slug: Option<String>,
     #[validate(max_length(40))]
     pub icon: Option<String>,
+    pub parent_id: Option<Option<i64>>,
 }
 
 pub async fn update(mut category: Category, Valid(input): Valid<UpdateCategory>) -> laravel::Result<Json<Category>> {
     let name = input.name.unwrap_or_else(|| category.name.clone());
     let slug = input.slug.unwrap_or_else(|| category.slug.clone());
     let icon = input.icon.unwrap_or_else(|| category.icon.clone());
+    let parent_id = match input.parent_id {
+        Some(v) => v,
+        None => category.parent_id,
+    };
 
-    update!(category { name, slug, icon }).await?;
+    update!(category { name, slug, icon, parent_id }).await?;
 
     Ok(Json(category))
 }

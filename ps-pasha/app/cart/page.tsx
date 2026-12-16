@@ -49,7 +49,7 @@ export default function CartPage() {
     .filter((item): item is { line: (typeof lines)[number]; product: Product } => Boolean(item.product));
 
   const total = items.reduce((sum, item) => sum + item.product.price * item.line.qty, 0);
-  const freeFrom = settings.freeShippingFrom ?? 5_000_000;
+  const freeFrom = settings.freeShippingFrom ?? 50_000_000;
   const shippingCost = settings.shippingCost ?? 45_000;
   const shipping = items.length === 0 || total >= freeFrom ? 0 : shippingCost;
   const payable = total + shipping;

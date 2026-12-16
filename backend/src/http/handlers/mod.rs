@@ -1,10 +1,15 @@
+pub mod analytics;
 pub mod auth;
 pub mod categories;
 pub mod coupons;
 pub mod favorites;
+pub mod hero_banners;
 pub mod orders;
+pub mod payments;
 pub mod products;
 pub mod settings;
+pub mod shipping;
 pub mod stats;
+pub mod tags;
 pub mod users;
 pub mod welcome;

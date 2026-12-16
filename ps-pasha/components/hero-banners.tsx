@@ -24,7 +24,7 @@ export default function HeroBanners({
   }, [images.length, interval]);
 
   return (
-    <div className="relative w-full overflow-hidden aspect-[16/9] bg-black">
+    <div className="relative w-full overflow-hidden aspect-[3/1] bg-black">
       {images.map((src, i) => (
         <Image
           key={src}

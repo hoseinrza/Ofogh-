@@ -11,6 +11,14 @@ pub struct Order {
     pub address: String,
     pub payment_method: String,
     #[default]
+    pub shipping_method: Option<String>,
+    #[default]
+    pub province_code: Option<i64>,
+    #[default]
+    pub city_code: Option<i64>,
+    #[default]
+    pub postal_code: Option<String>,
+    #[default]
     pub status: String,
     pub coupon_code: Option<String>,
     pub subtotal: i64,

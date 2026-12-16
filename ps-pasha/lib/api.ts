@@ -45,16 +45,36 @@ export type ApiCategory = {
   total?: number;
 };
 
+export type ApiTag = {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+};
+
+export type ApiHeroBanner = {
+  id: number;
+  image: string;
+  sortOrder: number;
+  isActive: boolean;
+};
+
 export type ApiOrder = {
   id: string;
   customerName: string;
   customerPhone: string;
+  address: string;
   status: string;
   paymentMethod: string;
+  shippingMethod: string | null;
+  couponCode: string | null;
   total: number;
   subtotal: number;
   discount: number;
   shipping: number;
+  postalCode: string | null;
+  provinceCode: number | null;
+  cityCode: number | null;
   createdAt: string;
   itemsCount: number;
   items: { name: string; price: number; quantity: number }[];

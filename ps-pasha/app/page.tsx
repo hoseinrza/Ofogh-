@@ -89,7 +89,14 @@ function BlockHead({
 export const revalidate = 0;
 
 export default async function HomePage() {
-  const [catalog, tree] = await Promise.all([getCatalog(), getCategories()]);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000';
+  const [catalog, tree, heroRes] = await Promise.all([
+    getCatalog(),
+    getCategories(),
+    fetch(`${apiUrl}/api/hero-banners`, { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ data: [] })),
+  ]);
+  const heroImages = (heroRes?.data ?? []).map((b: { image: string }) => b.image).filter(Boolean);
+  const heroList = heroImages.length ? heroImages : ['/hero/hero-1.webp', '/hero/hero-2.webp', '/hero/hero-3.webp'];
 
   const roots = [...tree].sort((a, b) => b.total - a.total);
 
@@ -120,7 +127,7 @@ export default async function HomePage() {
       {/* Hero slider. */}
       <section className="card-block overflow-hidden p-0">
         <h1 className="sr-only">پی‌اس پاشا، فروشگاه تخصصی کنسول، بازی و لوازم جانبی گیمینگ</h1>
-        <HeroBanners images={['/hero/hero-1.webp', '/hero/hero-2.webp', '/hero/hero-3.webp']} />
+        <HeroBanners images={heroList} />
       </section>
 
       {/* Trust strip. */}

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { CartProvider } from '@/components/cart-provider';
 import { SessionProvider } from '@/components/session';
-import Header from '@/components/header';
-import Footer from '@/components/footer';
+import SiteChrome from '@/components/site-chrome';
+import AnalyticsPing from '@/components/analytics-ping';
 import { getCategories } from '@/lib/catalog';
 
 export const metadata: Metadata = {
@@ -27,9 +27,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen font-sans text-ink antialiased">
         <SessionProvider>
           <CartProvider>
-            <Header categories={categories} />
-            <main>{children}</main>
-            <Footer />
+            <SiteChrome categories={categories}>{children}</SiteChrome>
+            <AnalyticsPing />
           </CartProvider>
         </SessionProvider>
       </body>

@@ -1,13 +1,16 @@
 use std::collections::HashMap;
 
 use laravel::auth::Authenticated;
+use laravel::config::Section;
 use laravel::http::Created;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::config::services::Kavenegar;
 use crate::http::handlers::settings::{self, DEFAULT_FREE_SHIPPING, DEFAULT_SHIPPING_COST};
 use crate::models::{Coupon, Order, OrderItem, Product, User};
+use crate::services::tapin;
 
 #[laravel::input]
 pub struct OrderLine {
@@ -27,9 +30,16 @@ pub struct StoreOrder {
     #[validate(required, max_length(60))]
     pub payment_method: String,
     #[validate(max_length(40))]
+    pub shipping_method: Option<String>,
+    #[validate(max_length(40))]
     pub coupon_code: Option<String>,
     #[validate(required, max_items(50))]
     pub items: Vec<OrderLine>,
+    pub province_code: Option<i64>,
+    pub city_code: Option<i64>,
+    pub package_weight: Option<i32>,
+    #[validate(max_length(20))]
+    pub postal_code: Option<String>,
 }
 
 struct Line {
@@ -74,12 +84,18 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 "id": order.order_number,
                 "customerName": order.customer_name,
                 "customerPhone": order.customer_phone,
+                "address": order.address,
                 "status": order.status,
                 "paymentMethod": order.payment_method,
+                "shippingMethod": order.shipping_method,
+                "couponCode": order.coupon_code,
                 "total": order.total,
                 "subtotal": order.subtotal,
                 "discount": order.discount,
                 "shipping": order.shipping,
+                "postalCode": order.postal_code,
+                "provinceCode": order.province_code,
+                "cityCode": order.city_code,
                 "createdAt": order.created_at.to_string(),
                 "itemsCount": order_items.iter().map(|item| item.quantity).sum::<i32>(),
                 "items": lines,
@@ -92,6 +108,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
+    sms: Section<Kavenegar>,
     Valid(input): Valid<StoreOrder>,
 ) -> laravel::Result<Created<Value>> {
     let lines = resolve_lines(&input.items).await?;
@@ -105,8 +122,53 @@ pub async fn store(
     };
     let free_from = settings::number_setting("free_shipping_from", DEFAULT_FREE_SHIPPING).await?;
     let shipping_cost = settings::number_setting("shipping_cost", DEFAULT_SHIPPING_COST).await?;
-    let shipping = if subtotal >= free_from { 0 } else { shipping_cost };
+    let mut shipping = if subtotal >= free_from { 0 } else { shipping_cost };
+
+    let is_tehran_express = input
+        .shipping_method
+        .as_deref()
+        .map(|m| m.eq_ignore_ascii_case("tehran_express") || m.eq_ignore_ascii_case("tehran"))
+        .unwrap_or(false);
+
+    if is_tehran_express {
+        let express_cost = settings::number_setting("tehran_express_shipping_cost", 0).await?;
+        shipping = express_cost;
+    } else {
+        // Tapin shipping quote (optional).
+        if shipping != 0 {
+            if let Some(cfg) = tapin::TapinConfig::from_env() {
+                if let (Some(prov), Some(city)) = (input.province_code, input.city_code) {
+                    let weight = input
+                        .package_weight
+                        .map(|w| w as i64)
+                        .unwrap_or_else(|| {
+                            lines.iter().map(|l| cfg.default_weight * l.quantity as i64).sum()
+                        });
+                    let pay_type = if input.payment_method.eq_ignore_ascii_case("cod") {
+                        0
+                    } else {
+                        1
+                    };
+                    if let Ok(cost) =
+                        tapin::quote_shipping(cfg.from_province, cfg.from_city, prov, city, weight, subtotal, pay_type, 1)
+                            .await
+                    {
+                        shipping = cost;
+                    }
+                }
+            }
+        }
+    }
     let total = subtotal - discount + shipping;
+
+    let tapin_customer_name = input.customer_name.clone();
+    let tapin_customer_phone = input.customer_phone.clone();
+    let tapin_address = input.address.clone();
+    let tapin_payment_method = input.payment_method.clone();
+    let tapin_postal_code = input.postal_code.clone();
+    let tapin_province_code = input.province_code;
+    let tapin_city_code = input.city_code;
+    let tapin_package_weight = input.package_weight;
 
     let order = create!(Order {
         order_number: format!("ORD-{}", laravel::str::random(6).to_uppercase()),
@@ -115,6 +177,10 @@ pub async fn store(
         customer_name: input.customer_name,
         address: input.address,
         payment_method: input.payment_method,
+        shipping_method: input.shipping_method,
+        province_code: input.province_code,
+        city_code: input.city_code,
+        postal_code: input.postal_code,
         coupon_code: input.coupon_code,
         subtotal,
         discount,
@@ -122,6 +188,19 @@ pub async fn store(
         total,
     })
     .await?;
+
+    let tapin_products: Vec<Value> = lines
+        .iter()
+        .map(|line| {
+            json!({
+                "count": line.quantity,
+                "discount": 0,
+                "price": line.product.price,
+                "title": line.product.name,
+                "weight": 500,
+            })
+        })
+        .collect();
 
     for line in lines {
         create!(OrderItem {
@@ -138,12 +217,88 @@ pub async fn store(
         update!(product { stock: product.stock }).await?;
     }
 
+    let mut tracking_code = format!("TRK-{}", laravel::str::random(8).to_uppercase());
+    let mut payment_url: Option<String> = None;
+
+    if let Some(cfg) = tapin::TapinConfig::from_env() {
+        if let (Some(prov), Some(city)) = (tapin_province_code, tapin_city_code) {
+            if let Some(pc) = tapin_postal_code.as_deref() {
+                let (first, last) = split_name(&tapin_customer_name);
+                let pay_type = if tapin_payment_method.eq_ignore_ascii_case("cod") {
+                    0
+                } else {
+                    1
+                };
+                let weight = tapin_package_weight
+                    .map(|w| w as i64)
+                    .unwrap_or(cfg.default_weight * tapin_products.len() as i64);
+                if let Ok(bc) = tapin::register_order(
+                    &cfg,
+                    first,
+                    last,
+                    &tapin_customer_phone,
+                    None,
+                    &tapin_address,
+                    prov,
+                    city,
+                    pc,
+                    None,
+                    pay_type,
+                    1,
+                    weight,
+                    &order.order_number,
+                    tapin_products.clone(),
+                )
+                .await
+                {
+                    tracking_code = bc;
+                }
+            }
+        }
+    }
+
+    // Zarinpal online payment (optional).
+    let is_online = tapin_payment_method.eq_ignore_ascii_case("online")
+        || tapin_payment_method.eq_ignore_ascii_case("zarinpal")
+        || tapin_payment_method.eq_ignore_ascii_case("card");
+    if is_online {
+        if let Some(cfg) = crate::services::zarinpal::ZarinpalConfig::from_env() {
+            let app_url = std::env::var("APP_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".to_string());
+            let callback = format!(
+                "{}/api/payments/zarinpal/callback?order={}",
+                app_url.trim_end_matches('/'),
+                order.order_number
+            );
+            if let Ok(authority) = crate::services::zarinpal::request_payment(
+                &cfg,
+                total,
+                &format!("سفارش {}", order.order_number),
+                &callback,
+            )
+            .await
+            {
+                payment_url = Some(crate::services::zarinpal::payment_url(&cfg, &authority));
+            }
+        }
+    }
+
+    // Send order confirmation SMS (best-effort).
+    let key = sms.api_key.as_deref().map(str::trim).filter(|k| !k.is_empty());
+    if let Some(key) = key {
+        let message = format!("سفارش {} با موفقیت ثبت شد. پی‌اس پاشا", order.order_number);
+        let url = format!("https://api.kavenegar.com/v1/{}/sms/send.json", key);
+        let _ = laravel::http::client::post(&url)
+            .form([("receptor", tapin_customer_phone.as_str()), ("message", message.as_str()), ("sender", sms.sender.trim())])
+            .await;
+    }
+
     Ok(Created(json!({
         "success": true,
         "message": "سفارش شما با موفقیت ثبت شد و در صف پردازش قرار گرفت.",
         "data": {
             "orderId": order.order_number,
-            "trackingCode": format!("TRK-{}", laravel::str::random(8).to_uppercase()),
+            "trackingCode": tracking_code,
+            "paymentUrl": payment_url,
         },
     })))
 }
@@ -232,6 +387,14 @@ async fn resolve_lines(lines: &[OrderLine]) -> laravel::Result<Vec<Line>> {
     }
 
     Ok(resolved)
+}
+
+fn split_name(full: &str) -> (&str, &str) {
+    let full = full.trim();
+    match full.find(' ') {
+        Some(i) => (&full[..i], full[i + 1..].trim()),
+        None => (full, ""),
+    }
 }
 
 async fn discount_for(code: &str, subtotal: i64) -> laravel::Result<i64> {

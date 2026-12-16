@@ -7,12 +7,16 @@ import { toman } from '@/lib/format';
 
 export default function AdminOverview() {
   const [stats, setStats] = useState<ApiStats | null>(null);
+  const [analytics, setAnalytics] = useState<{ total: number; today: number; last7Days: number[] } | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     api<{ data: ApiStats }>('/api/stats')
       .then((result) => setStats(result.data))
       .catch(() => setError('آمار دریافت نشد.'));
+    api<{ data: { total: number; today: number; last7Days: number[] } }>('/api/analytics/stats')
+      .then((result) => setAnalytics(result.data))
+      .catch(() => {});
   }, []);
 
   if (error) return <p className="text-sm text-red-400">{error}</p>;
@@ -42,6 +46,26 @@ export default function AdminOverview() {
           </div>
         ))}
       </div>
+
+      {analytics && (
+        <div className="rounded-2xl border border-line bg-panel p-5">
+          <h2 className="text-sm font-bold mb-3">بازدیدها</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="text-center">
+              <p className="text-xs text-zinc-500">کل</p>
+              <p className="mt-1 text-lg font-black">{analytics.total.toLocaleString('fa-IR')}</p>
+            </div>
+            <div className="text-center">
+              <p className="text-xs text-zinc-500">امروز</p>
+              <p className="mt-1 text-lg font-black">{analytics.today.toLocaleString('fa-IR')}</p>
+            </div>
+            <div className="text-center">
+              <p className="text-xs text-zinc-500">۷ روز گذشته</p>
+              <p className="mt-1 text-lg font-black">{analytics.last7Days.reduce((a, b) => a + b, 0).toLocaleString('fa-IR')}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="rounded-2xl border border-line bg-panel p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

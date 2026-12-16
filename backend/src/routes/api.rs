@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiTokens;
-use crate::http::handlers::{auth, categories, coupons, favorites, orders, products, settings, stats, users};
+use crate::http::handlers::{analytics, auth, categories, coupons, favorites, hero_banners, orders, payments, products, settings, shipping, stats, tags, users};
 use crate::http::middleware::ensure_admin;
 
 pub fn routes(route: &mut Router) {
@@ -24,6 +24,11 @@ pub fn routes(route: &mut Router) {
         .middleware(Authenticate::via::<ApiTokens>())
         .middleware(ensure_admin);
 
+    route.post("/shipping/quote", shipping::quote);
+    route.get("/shipping/provinces", shipping::provinces);
+
+    route.get("/payments/zarinpal/callback", payments::zarinpal_callback);
+
     route.get("/categories", categories::index);
     route
         .post("/categories", categories::store)
@@ -39,6 +44,38 @@ pub fn routes(route: &mut Router) {
         .middleware(ensure_admin);
 
     route.get("/coupons/validate", coupons::validate);
+
+    route.get("/hero-banners", hero_banners::index);
+    route
+        .get("/hero-banners/admin", hero_banners::admin_index)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+    route
+        .post("/hero-banners", hero_banners::store)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+    route
+        .patch("/hero-banners/{banner}", hero_banners::update)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+    route
+        .delete("/hero-banners/{banner}", hero_banners::destroy)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+
+    route.get("/tags", tags::index);
+    route
+        .post("/tags", tags::store)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+    route
+        .patch("/tags/{tag}", tags::update)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+    route
+        .delete("/tags/{tag}", tags::destroy)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
 
     route.get("/settings", settings::index);
     route
@@ -101,8 +138,13 @@ pub fn routes(route: &mut Router) {
         .middleware(Authenticate::via::<ApiTokens>())
         .middleware(ensure_admin);
 
+        route.get("/stats", stats::index)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+
+    route.post("/analytics/view", analytics::track);
     route
-        .get("/stats", stats::index)
+        .get("/analytics/stats", analytics::stats)
         .middleware(Authenticate::via::<ApiTokens>())
         .middleware(ensure_admin);
 }

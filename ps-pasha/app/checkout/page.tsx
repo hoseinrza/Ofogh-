@@ -25,7 +25,13 @@ export default function CheckoutPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [payment, setPayment] = useState('درگاه آنلاین');
+  const [postalCode, setPostalCode] = useState('');
+  const [provinces, setProvinces] = useState<{ code: number; title: string; cities: { code: number; title: string }[] }[]>([]);
+  const [provinceCode, setProvinceCode] = useState('');
+  const [cityCode, setCityCode] = useState('');
+  const [shippingMethod, setShippingMethod] = useState('tapin');
+  const [quotedShipping, setQuotedShipping] = useState<number | null>(null);
+  const [quoting, setQuoting] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -44,11 +50,16 @@ export default function CheckoutPage() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([api<{ data: ApiProduct[] }>('/api/products'), api<{ data: Settings }>('/api/settings')])
-      .then(([products, config]) => {
+    Promise.all([
+      api<{ data: ApiProduct[] }>('/api/products'),
+      api<{ data: Settings }>('/api/settings'),
+      api<{ entries: { code: number; title: string; cities: { code: number; title: string }[] }[] }>('/api/shipping/provinces'),
+    ])
+      .then(([products, config, prov]) => {
         if (!active) return;
         setCatalog(products.data.map(toProduct));
         setSettings(config.data ?? {});
+        setProvinces(prov.entries ?? []);
       })
       .catch(() => {
         if (active) setError('اتصال به فروشگاه برقرار نشد.');
@@ -67,10 +78,28 @@ export default function CheckoutPage() {
     .filter((item): item is { line: (typeof lines)[number]; product: Product } => Boolean(item.product));
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.line.qty, 0);
-  const freeFrom = settings.freeShippingFrom ?? 5_000_000;
+  const freeFrom = settings.freeShippingFrom ?? 50_000_000;
   const shippingCost = settings.shippingCost ?? 45_000;
-  const shipping = items.length === 0 || subtotal >= freeFrom ? 0 : shippingCost;
+  const shipping = items.length === 0 ? 0 : (quotedShipping ?? (subtotal >= freeFrom ? 0 : shippingCost));
   const total = subtotal + shipping;
+
+  useEffect(() => {
+    if (!provinceCode || !cityCode || shippingMethod !== 'tapin') {
+      setQuotedShipping(null);
+      return;
+    }
+    let active = true;
+    setQuoting(true);
+    const weight = items.reduce((sum, item) => sum + 500 * item.line.qty, 0) || 500;
+    api<{ shipping: number }>('/api/shipping/quote', {
+      method: 'POST',
+      json: { to_province: Number(provinceCode), to_city: Number(cityCode), weight, price: subtotal },
+    })
+      .then((res) => { if (active) setQuotedShipping(res.shipping); })
+      .catch(() => { if (active) setQuotedShipping(null); })
+      .finally(() => { if (active) setQuoting(false); });
+    return () => { active = false; };
+  }, [provinceCode, cityCode, shippingMethod, subtotal]);
   const shortages = items.filter(({ line, product }) => (product.stock ?? 0) < line.qty);
 
   async function submit(event: React.FormEvent) {
@@ -97,16 +126,25 @@ export default function CheckoutPage() {
         return;
       }
 
-      const result = await api<{ data: { orderId: string; trackingCode: string } }>('/api/orders', {
+      const result = await api<{ data: { orderId: string; trackingCode: string; paymentUrl?: string | null } }>('/api/orders', {
         method: 'POST',
         json: {
           customer_name: name,
           customer_phone: phone,
           address,
-          payment_method: payment,
+          payment_method: 'online',
+          shipping_method: shippingMethod,
+          postal_code: postalCode || undefined,
+          province_code: provinceCode ? Number(provinceCode) : undefined,
+          city_code: cityCode ? Number(cityCode) : undefined,
           items: orderItems,
         },
       });
+
+      if (result.data.paymentUrl) {
+        window.location.href = result.data.paymentUrl;
+        return;
+      }
 
       clear();
       setPlaced({ id: result.data.orderId, total });
@@ -211,32 +249,74 @@ export default function CheckoutPage() {
                     className="w-full rounded-xl border border-line bg-night px-3 py-2.5 text-sm outline-none focus:border-brand/70"
                   />
                 </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-bold text-zinc-400">استان</span>
+                  <select
+                    value={provinceCode}
+                    onChange={(event) => { setProvinceCode(event.target.value); setCityCode(''); }}
+                    className="w-full rounded-xl border border-line bg-night px-3 py-2.5 text-sm outline-none focus:border-brand/70"
+                  >
+                    <option value="">انتخاب استان</option>
+                    {provinces.map((p) => (
+                      <option key={p.code} value={p.code}>{p.title}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-bold text-zinc-400">شهر</span>
+                  <select
+                    value={cityCode}
+                    onChange={(event) => setCityCode(event.target.value)}
+                    disabled={!provinceCode}
+                    className="w-full rounded-xl border border-line bg-night px-3 py-2.5 text-sm outline-none focus:border-brand/70"
+                  >
+                    <option value="">انتخاب شهر</option>
+                    {(provinces.find((p) => String(p.code) === provinceCode)?.cities ?? []).map((c) => (
+                      <option key={c.code} value={c.code}>{c.title}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="mb-1.5 block text-xs font-bold text-zinc-400">کد پستی (۱۰ رقم)</span>
+                  <input
+                    value={postalCode}
+                    onChange={(event) => setPostalCode(event.target.value)}
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={10}
+                    className="w-full rounded-xl border border-line bg-night px-3 py-2.5 text-sm outline-none focus:border-brand/70"
+                  />
+                </label>
               </div>
             </section>
 
             <section className="rounded-2xl border border-line bg-panel p-5">
-              <h2 className="text-sm font-bold">روش پرداخت</h2>
+              <h2 className="text-sm font-bold">روش ارسال</h2>
               <div className="mt-4 space-y-2">
-                {['درگاه آنلاین', 'پرداخت در محل'].map((method) => (
+                {[
+                  { value: 'tapin', label: 'پست پیشتاز (سراسر کشور)' },
+                  { value: 'tehran_express', label: 'ارسال فوری تهران (پس کرایه)' },
+                ].map((method) => (
                   <label
-                    key={method}
+                    key={method.value}
                     className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition ${
-                      payment === method ? 'border-brand bg-brand/5' : 'border-line'
+                      shippingMethod === method.value ? 'border-brand bg-brand/5' : 'border-line'
                     }`}
                   >
-                    <span className="font-bold">{method}</span>
+                    <span className="font-bold">{method.label}</span>
                     <input
                       type="radio"
-                      name="payment"
-                      value={method}
-                      checked={payment === method}
-                      onChange={() => setPayment(method)}
+                      name="shipping"
+                      value={method.value}
+                      checked={shippingMethod === method.value}
+                      onChange={() => setShippingMethod(method.value)}
                       className="size-4 accent-[var(--color-brand)]"
                     />
                   </label>
                 ))}
               </div>
             </section>
+
 
             {error && (
               <p className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs leading-6 text-red-400">
