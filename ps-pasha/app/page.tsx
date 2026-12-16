@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import ProductCard from '@/components/product-card';
 import ProductCarousel from '@/components/product-carousel';
-import HeroSlider, { type HeroSlide } from '@/components/hero-slider';
+import HeroBanners from '@/components/hero-banners';
 import DealsTimer from '@/components/deals-timer';
 import { categoryIcon } from '@/components/category-icons';
 import { categoryIds, getCategories } from '@/lib/catalog';
@@ -21,7 +21,7 @@ import { getCatalog } from '@/lib/store';
 import { fa } from '@/lib/format';
 import { imageSrc } from '@/lib/image';
 import { formatDate, posts } from '@/lib/blog';
-import { faqs as faqContent, homeSections, installService, returns as returnPolicy, site } from '@/lib/site-content';
+import { faqs as faqContent, homeSections, installService, returns as returnPolicy } from '@/lib/site-content';
 
 const trustItems = [
   { icon: BadgeCheck, title: 'تضمین اصالت کالا', desc: 'اورجینال و پلمپ' },
@@ -114,86 +114,13 @@ export default async function HomePage() {
     (product) => consoleIds.includes(product.categoryId ?? -1) && product.image,
   )?.image;
 
-  const topDeal = deals[0];
-  const maxDiscount = topDeal ? discountOf(topDeal.price, topDeal.oldPrice) : 0;
-
-  const heroSlides: HeroSlide[] = [
-    {
-      kicker: 'فروشگاه تخصصی کنسول و تجهیزات گیمینگ',
-      title: 'تجربه بازی،',
-      accent: 'در سطحی متفاوت',
-      text: 'جدیدترین کنسول‌ها و تجهیزات گیمینگ را کشف کن و برای تجربه بعدی خودت آماده شو.',
-      primary: { href: '/products', label: 'مشاهده محصولات' },
-      secondary: { href: '#deals', label: 'پیشنهادهای ویژه' },
-      stats: [
-        { value: fa(catalog.length), label: 'محصول' },
-        { value: fa(roots.length), label: 'دسته اصلی' },
-        { value: '۱۰ تا ۲۲', label: 'پاسخگویی' },
-      ],
-      media: (
-        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-2xl">
-          <Image
-            src="/hero/hero-1.webp"
-            alt="بنر هیرو ۱"
-            fill
-            unoptimized
-            sizes="(min-width: 1024px) 420px, 80vw"
-            className="object-cover"
-          />
-        </div>
-      ),
-    },
-    {
-      kicker: 'کنسول‌های بازی',
-      title: consoleRoot?.name ?? 'کنسول‌های بازی',
-      accent: `${fa(consoleRoot?.total ?? 0)} کالای موجود`,
-      text: site.short,
-      primary: {
-        href: consoleRoot ? `/products?cat=${encodeURIComponent(consoleRoot.slug)}` : '/products',
-        label: 'دیدن کنسول‌ها',
-      },
-      secondary: { href: '/products', label: 'همه محصولات' },
-      media: (
-        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-2xl">
-          <Image
-            src="/hero/hero-2.webp"
-            alt="بنر هیرو ۲"
-            fill
-            unoptimized
-            sizes="(min-width: 1024px) 420px, 80vw"
-            className="object-cover"
-          />
-        </div>
-      ),
-    },
-    {
-      kicker: 'قیمت‌های ویژه امروز',
-      title: maxDiscount > 0 ? `تا ${fa(maxDiscount)}٪ تخفیف` : 'تخفیف‌های فروشگاه',
-      accent: 'روی تجهیزات گیمینگ',
-      text: homeSections.deals.sub,
-      primary: { href: '#deals', label: 'دیدن تخفیف‌ها' },
-      secondary: { href: '/products', label: 'همه محصولات' },
-      media: (
-        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-2xl">
-          <Image
-            src="/hero/hero-3.webp"
-            alt="بنر هیرو ۳"
-            fill
-            unoptimized
-            sizes="(min-width: 1024px) 420px, 80vw"
-            className="object-cover"
-          />
-        </div>
-      ),
-    },
-  ];
 
   return (
     <div className="container-page space-y-3 py-3 sm:space-y-4 sm:py-5">
       {/* Hero slider. */}
-      <section className="card-block overflow-hidden">
+      <section className="card-block overflow-hidden p-0">
         <h1 className="sr-only">پی‌اس پاشا، فروشگاه تخصصی کنسول، بازی و لوازم جانبی گیمینگ</h1>
-        <HeroSlider slides={heroSlides} />
+        <HeroBanners images={['/hero/hero-1.webp', '/hero/hero-2.webp', '/hero/hero-3.webp']} />
       </section>
 
       {/* Trust strip. */}
