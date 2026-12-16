@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import ProductCard from '@/components/product-card';
 import ProductCarousel from '@/components/product-carousel';
-import HeroArt from '@/components/hero-art';
 import HeroSlider, { type HeroSlide } from '@/components/hero-slider';
 import DealsTimer from '@/components/deals-timer';
 import { categoryIcon } from '@/components/category-icons';
@@ -115,9 +114,6 @@ export default async function HomePage() {
     (product) => consoleIds.includes(product.categoryId ?? -1) && product.image,
   )?.image;
 
-  const proProduct =
-    catalog.find((product) => consoleIds.includes(product.categoryId ?? -1) && /پرو|pro/i.test(product.name)) ??
-    catalog.find((product) => consoleIds.includes(product.categoryId ?? -1) && product.image);
   const topDeal = deals[0];
   const maxDiscount = topDeal ? discountOf(topDeal.price, topDeal.oldPrice) : 0;
 
@@ -134,7 +130,18 @@ export default async function HomePage() {
         { value: fa(roots.length), label: 'دسته اصلی' },
         { value: '۱۰ تا ۲۲', label: 'پاسخگویی' },
       ],
-      media: <HeroArt className="h-auto w-full" />,
+      media: (
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-2xl">
+          <Image
+            src="/hero/hero-1.webp"
+            alt="بنر هیرو ۱"
+            fill
+            unoptimized
+            sizes="(min-width: 1024px) 420px, 80vw"
+            className="object-cover"
+          />
+        </div>
+      ),
     },
     {
       kicker: 'کنسول‌های بازی',
@@ -146,19 +153,17 @@ export default async function HomePage() {
         label: 'دیدن کنسول‌ها',
       },
       secondary: { href: '/products', label: 'همه محصولات' },
-      media: proProduct ? (
-        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm">
+      media: (
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-2xl">
           <Image
-            src={imageSrc(proProduct.image)}
-            alt={proProduct.name}
+            src="/hero/hero-2.webp"
+            alt="بنر هیرو ۲"
             fill
             unoptimized
             sizes="(min-width: 1024px) 420px, 80vw"
-            className="object-contain drop-shadow-[0_28px_45px_rgba(0,0,0,0.55)]"
+            className="object-cover"
           />
         </div>
-      ) : (
-        <HeroArt className="h-auto w-full" />
       ),
     },
     {
@@ -168,19 +173,17 @@ export default async function HomePage() {
       text: homeSections.deals.sub,
       primary: { href: '#deals', label: 'دیدن تخفیف‌ها' },
       secondary: { href: '/products', label: 'همه محصولات' },
-      media: topDeal ? (
-        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm">
+      media: (
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-2xl">
           <Image
-            src={imageSrc(topDeal.image)}
-            alt={topDeal.name}
+            src="/hero/hero-3.webp"
+            alt="بنر هیرو ۳"
             fill
             unoptimized
             sizes="(min-width: 1024px) 420px, 80vw"
-            className="object-contain drop-shadow-[0_28px_45px_rgba(0,0,0,0.55)]"
+            className="object-cover"
           />
         </div>
-      ) : (
-        <HeroArt className="h-auto w-full" />
       ),
     },
   ];
