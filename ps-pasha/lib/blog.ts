@@ -1,6 +1,9 @@
 /**
- * Blog posts taken from the live store (shop.pspasha.ir) WordPress posts.
+ * Blog posts. The admin panel manages them through `/api/posts`; the static
+ * list below is only a fallback used when the API is unreachable.
  */
+
+import { API_URL, type ApiPost } from './api';
 
 export type BlogPost = {
   slug: string;
@@ -8,9 +11,10 @@ export type BlogPost = {
   date: string;
   excerpt: string;
   paragraphs: string[];
+  cover?: string;
 };
 
-export const posts: BlogPost[] = [
+const fallbackPosts: BlogPost[] = [
   {
     slug: 'world-gamers-day',
     title: 'روز جهانی گیمرها؛ جشنی برای عاشقان دنیای بازی‌های ویدیویی',
@@ -66,9 +70,48 @@ export const posts: BlogPost[] = [
   },
 ];
 
-export const getPost = (slug: string) => posts.find((post) => post.slug === slug);
+function toPost(item: ApiPost): BlogPost {
+  return {
+    slug: item.slug,
+    title: item.title,
+    date: (item.publishedAt || item.createdAt || '').slice(0, 10),
+    excerpt: item.excerpt ?? '',
+    paragraphs: (item.body ?? '')
+      .split(/\r?\n/)
+      .map((paragraph) => paragraph.trim())
+      .filter(Boolean),
+    cover: item.cover || '',
+  };
+}
 
-export const formatDate = (value: string) =>
-  new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }).format(
-    new Date(`${value}T12:00:00`),
-  );
+/** All published posts, newest first. Falls back to the bundled list when the API is down. */
+export async function getPosts(): Promise<BlogPost[]> {
+  try {
+    const response = await fetch(`${API_URL}/api/posts`, { cache: 'no-store' });
+    if (!response.ok) return fallbackPosts;
+    const data = (await response.json()) as { data?: ApiPost[] };
+    return (data.data ?? []).map(toPost);
+  } catch {
+    return fallbackPosts;
+  }
+}
+
+/** One published post by slug, or null when it does not exist (or is a draft). */
+export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
+  try {
+    const response = await fetch(`${API_URL}/api/posts/${encodeURIComponent(slug)}`, { cache: 'no-store' });
+    if (response.status === 404) return null;
+    if (!response.ok) return fallbackPosts.find((post) => post.slug === slug) ?? null;
+    const data = (await response.json()) as { data?: ApiPost };
+    return data.data ? toPost(data.data) : null;
+  } catch {
+    return fallbackPosts.find((post) => post.slug === slug) ?? null;
+  }
+}
+
+export const formatDate = (value: string) => {
+  if (!value) return '';
+  const date = new Date(`${value.slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+};

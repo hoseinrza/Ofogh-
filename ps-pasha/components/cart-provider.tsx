@@ -7,7 +7,7 @@ export type CartLine = { slug: string; qty: number };
 type CartContextValue = {
   lines: CartLine[];
   count: number;
-  add: (slug: string) => void;
+  add: (slug: string, qty?: number) => void;
   remove: (slug: string) => void;
   setQty: (slug: string, qty: number) => void;
   clear: () => void;
@@ -35,11 +35,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
   }, [lines, ready]);
 
-  const add = useCallback((slug: string) => {
+  const add = useCallback((slug: string, qty = 1) => {
+    const amount = Math.max(1, Math.floor(qty));
     setLines((prev) => {
       const found = prev.find((line) => line.slug === slug);
-      if (found) return prev.map((line) => (line.slug === slug ? { ...line, qty: line.qty + 1 } : line));
-      return [...prev, { slug, qty: 1 }];
+      if (found) return prev.map((line) => (line.slug === slug ? { ...line, qty: line.qty + amount } : line));
+      return [...prev, { slug, qty: amount }];
     });
   }, []);
 

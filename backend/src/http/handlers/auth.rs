@@ -277,7 +277,12 @@ pub async fn request_otp(sms: Section<Kavenegar>, Valid(input): Valid<RequestOtp
     })
     .await?;
 
-    let delivered = match send_otp(&sms, &phone, &code).await {
+    let settings = crate::http::handlers::settings::load_settings().await?;
+    let api_key = crate::http::handlers::settings::value_or_env(&settings, "kavenegar_api_key", "KAVENEGAR_API_KEY");
+    let sender = crate::http::handlers::settings::value_or_env(&settings, "kavenegar_sender", "KAVENEGAR_SENDER").unwrap_or_default();
+    let template = crate::http::handlers::settings::value_or_env(&settings, "kavenegar_template", "KAVENEGAR_TEMPLATE").unwrap_or_default();
+
+    let delivered = match send_otp(api_key.as_deref(), &sender, &template, &phone, &code).await {
         Ok(delivered) => delivered,
         Err(error) => {
             OtpCode::query().filter(OtpCode::phone.eq(&phone)).delete().await?;
@@ -408,15 +413,21 @@ fn code_hash(phone: &str, code: &str) -> String {
 }
 
 /// Returns `true` when Kavenegar accepted the message, `false` in local mode.
-async fn send_otp(sms: &Kavenegar, phone: &str, code: &str) -> laravel::Result<bool> {
-    let key = sms.api_key.as_deref().map(str::trim).filter(|key| !key.is_empty());
+async fn send_otp(
+    api_key: Option<&str>,
+    sender: &str,
+    template: &str,
+    phone: &str,
+    code: &str,
+) -> laravel::Result<bool> {
+    let key = api_key.map(str::trim).filter(|key| !key.is_empty());
 
     let Some(key) = key else {
         tracing::info!(phone, code, "KAVENEGAR_API_KEY is empty; login code only logged");
         return Ok(false);
     };
 
-    let template = sms.template.trim();
+    let template = template.trim();
 
     let response = if template.is_empty() {
         let message = format!("کد ورود فروشگاه افق: {code}");
@@ -426,7 +437,7 @@ async fn send_otp(sms: &Kavenegar, phone: &str, code: &str) -> laravel::Result<b
             .form([
                 ("receptor", phone),
                 ("message", message.as_str()),
-                ("sender", sms.sender.trim()),
+                ("sender", sender.trim()),
             ])
             .await
     } else {

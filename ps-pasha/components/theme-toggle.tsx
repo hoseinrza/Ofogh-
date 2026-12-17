@@ -23,7 +23,7 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="grid size-11 place-items-center rounded-xl border border-line bg-panel text-zinc-300 transition hover:border-brand/60 hover:text-ink"
+      className="grid size-10 place-items-center rounded-xl border border-line bg-panel text-zinc-400 transition hover:border-brand/50 hover:text-brand sm:size-11"
       aria-label={theme === 'dark' ? 'روشن کردن تم' : 'تاریک کردن تم'}
       title={theme === 'dark' ? 'تم روشن' : 'تم تاریک'}
     >

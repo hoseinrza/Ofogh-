@@ -61,6 +61,26 @@ export type ApiCoupon = {
   discountAmount: number | null;
   maxDiscount: number | null;
   isActive: boolean;
+  expiresAt: number | null;
+};
+
+export type ApiIntegrations = {
+  zarinpalMerchantId: string;
+  zarinpalSandbox: boolean;
+  kavenegarApiKey: string;
+  kavenegarSender: string;
+  kavenegarTemplate: string;
+};
+
+export type ApiComment = {
+  id: number;
+  body: string;
+  rating: number;
+  isApproved: boolean;
+  createdAt: string;
+  user: { id: number; name: string } | null;
+  productId: number;
+  productName: string | null;
 };
 
 export type ApiHeroBanner = {
@@ -68,6 +88,18 @@ export type ApiHeroBanner = {
   image: string;
   sortOrder: number;
   isActive: boolean;
+};
+
+export type ApiPost = {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  body: string;
+  cover: string;
+  publishedAt: string;
+  isPublished: boolean;
+  createdAt?: string;
 };
 
 export type ApiOrder = {

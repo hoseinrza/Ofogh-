@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use laravel::auth::Authenticated;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::validation::Sometimes;
 use serde_json::{Value, json};
 
 use crate::models::{Setting, User};
@@ -46,6 +47,119 @@ pub async fn number_setting(key: &str, fallback: i64) -> laravel::Result<i64> {
     let settings = load_settings().await?;
 
     Ok(number(&settings, key, fallback))
+}
+
+/// Reads a value saved in the admin panel and falls back to the environment variable.
+pub fn value_or_env(settings: &BTreeMap<String, String>, key: &str, env_key: &str) -> Option<String> {
+    settings
+        .get(key)
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .or_else(|| {
+            std::env::var(env_key)
+                .ok()
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+        })
+}
+
+fn sandbox_enabled(settings: &BTreeMap<String, String>) -> bool {
+    match settings
+        .get("zarinpal_sandbox")
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+    {
+        Some(value) => value == "1" || value.eq_ignore_ascii_case("true"),
+        None => std::env::var("ZARINPAL_SANDBOX")
+            .map(|value| value.eq_ignore_ascii_case("true") || value == "1")
+            .unwrap_or(false),
+    }
+}
+
+fn integrations_data(settings: &BTreeMap<String, String>) -> Value {
+    json!({
+        "zarinpalMerchantId": value_or_env(settings, "zarinpal_merchant_id", "ZARINPAL_MERCHANT_ID").unwrap_or_default(),
+        "zarinpalSandbox": sandbox_enabled(settings),
+        "kavenegarApiKey": value_or_env(settings, "kavenegar_api_key", "KAVENEGAR_API_KEY").unwrap_or_default(),
+        "kavenegarSender": value_or_env(settings, "kavenegar_sender", "KAVENEGAR_SENDER").unwrap_or_default(),
+        "kavenegarTemplate": value_or_env(settings, "kavenegar_template", "KAVENEGAR_TEMPLATE").unwrap_or_default(),
+    })
+}
+
+/// Admin-only integration settings page: payment gateway and SMS panel.
+pub async fn integrations_index(_admin: Authenticated<User>) -> laravel::Result<Json<Value>> {
+    let settings = load_settings().await?;
+    Ok(Json(json!({
+        "success": true,
+        "data": integrations_data(&settings),
+    })))
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct UpdateIntegrations {
+    #[validate(max_length(200))]
+    pub zarinpal_merchant_id: Sometimes<Option<String>>,
+    pub zarinpal_sandbox: Option<bool>,
+    #[validate(max_length(200))]
+    pub kavenegar_api_key: Sometimes<Option<String>>,
+    #[validate(max_length(60))]
+    pub kavenegar_sender: Sometimes<Option<String>>,
+    #[validate(max_length(120))]
+    pub kavenegar_template: Sometimes<Option<String>>,
+}
+
+async fn save_setting(key: &str, value: String) -> laravel::Result<()> {
+    let existing = Setting::query()
+        .filter(Setting::key.eq(key))
+        .get()
+        .await?
+        .into_iter()
+        .next();
+
+    match existing {
+        Some(mut setting) => {
+            update!(setting { value }).await?;
+        }
+        None => {
+            create!(Setting {
+                key: key.to_string(),
+                value,
+            })
+            .await?;
+        }
+    }
+
+    Ok(())
+}
+
+pub async fn update_integrations(
+    _admin: Authenticated<User>,
+    Valid(input): Valid<UpdateIntegrations>,
+) -> laravel::Result<Json<Value>> {
+    if let Sometimes::Present(value) = input.zarinpal_merchant_id {
+        save_setting("zarinpal_merchant_id", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Some(value) = input.zarinpal_sandbox {
+        save_setting("zarinpal_sandbox", if value { "1" } else { "0" }.to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.kavenegar_api_key {
+        save_setting("kavenegar_api_key", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.kavenegar_sender {
+        save_setting("kavenegar_sender", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.kavenegar_template {
+        save_setting("kavenegar_template", value.unwrap_or_default().trim().to_string()).await?;
+    }
+
+    let settings = load_settings().await?;
+
+    Ok(Json(json!({
+        "success": true,
+        "message": "تنظیمات درگاه و پیامک ذخیره شد.",
+        "data": integrations_data(&settings),
+    })))
 }
 
 #[laravel::input]

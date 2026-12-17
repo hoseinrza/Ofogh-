@@ -108,6 +108,7 @@ pub struct StoreProduct {
     pub is_featured: Option<bool>,
     #[validate(max_length(500))]
     pub image: Option<String>,
+    pub gallery: Option<Vec<String>>,
     #[validate(max_length(2000))]
     pub description: Option<String>,
     pub tags: Option<Vec<i64>>,
@@ -147,7 +148,7 @@ pub async fn store(Valid(input): Valid<StoreProduct>) -> laravel::Result<Created
             .image
             .filter(|image| !image.trim().is_empty())
             .unwrap_or_else(|| "/assets/images/product_minimal_headphones_1790508999251.jpg".to_string()),
-        gallery: json!([]),
+        gallery: json!(input.gallery.clone().unwrap_or_default()),
         specs: json!({}),
         tags: json!(input.tags.clone().unwrap_or_default()),
     })
@@ -174,6 +175,7 @@ pub struct UpdateProduct {
     pub is_featured: Option<bool>,
     #[validate(max_length(500))]
     pub image: Option<String>,
+    pub gallery: Option<Vec<String>>,
     #[validate(max_length(2000))]
     pub description: Option<String>,
     pub tags: Option<Vec<i64>>,
@@ -197,6 +199,10 @@ pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) ->
         .image
         .filter(|image| !image.trim().is_empty())
         .unwrap_or_else(|| product.image.clone());
+    let gallery = input
+        .gallery
+        .map(|items| json!(items))
+        .unwrap_or_else(|| product.gallery.clone());
     let description = input.description.unwrap_or_else(|| product.description.clone());
     let tags = input
         .tags
@@ -231,6 +237,7 @@ pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) ->
         stock,
         is_featured,
         image: image.clone(),
+        gallery: gallery.clone(),
         description: description.clone(),
         tags: tags.clone(),
     })

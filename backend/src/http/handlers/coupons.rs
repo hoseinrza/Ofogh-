@@ -1,6 +1,7 @@
 use laravel::http::{Created, NoContent};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -16,6 +17,17 @@ pub struct CouponSummary {
     discount_amount: Option<i64>,
     max_discount: Option<i64>,
     is_active: bool,
+    expires_at: Option<i64>,
+}
+
+fn parse_expires_at(seconds: Option<i64>) -> laravel::Result<Option<Timestamp>> {
+    match seconds {
+        Some(sec) if sec > 0 => match Timestamp::from_second(sec) {
+            Ok(at) => Ok(Some(at)),
+            Err(_) => Err(laravel::abort!(422, "زمان انقضا معتبر نیست.")),
+        },
+        _ => Ok(None),
+    }
 }
 
 pub async fn index() -> laravel::Result<Json<Value>> {
@@ -30,6 +42,7 @@ pub async fn index() -> laravel::Result<Json<Value>> {
             discount_amount: c.discount_amount,
             max_discount: c.max_discount,
             is_active: c.is_active,
+            expires_at: c.expires_at.map(|at| at.as_second()),
         })
         .collect();
     Ok(Json(json!({ "success": true, "data": summaries })))
@@ -46,9 +59,11 @@ pub struct StoreCoupon {
     pub discount_amount: Option<i64>,
     pub max_discount: Option<i64>,
     pub is_active: Option<bool>,
+    pub expires_at: Option<i64>,
 }
 
 pub async fn store(Valid(input): Valid<StoreCoupon>) -> laravel::Result<Created<Coupon>> {
+    let expires_at = parse_expires_at(input.expires_at)?;
     let coupon = create!(Coupon {
         code: input.code.trim().to_uppercase(),
         label: input.label,
@@ -56,6 +71,7 @@ pub async fn store(Valid(input): Valid<StoreCoupon>) -> laravel::Result<Created<
         discount_amount: input.discount_amount,
         max_discount: input.max_discount,
         is_active: input.is_active.unwrap_or(true),
+        expires_at,
     })
     .await?;
     Ok(Created(coupon))
@@ -72,6 +88,7 @@ pub struct UpdateCoupon {
     pub discount_amount: Option<i64>,
     pub max_discount: Option<i64>,
     pub is_active: Option<bool>,
+    pub expires_at: Option<i64>,
 }
 
 pub async fn update(mut coupon: Coupon, Valid(input): Valid<UpdateCoupon>) -> laravel::Result<Json<Coupon>> {
@@ -81,7 +98,8 @@ pub async fn update(mut coupon: Coupon, Valid(input): Valid<UpdateCoupon>) -> la
     let discount_amount = input.discount_amount.or(coupon.discount_amount);
     let max_discount = input.max_discount.or(coupon.max_discount);
     let is_active = input.is_active.unwrap_or(coupon.is_active);
-    update!(coupon { code, label, discount_percent, discount_amount, max_discount, is_active }).await?;
+    let expires_at = parse_expires_at(input.expires_at)?;
+    update!(coupon { code, label, discount_percent, discount_amount, max_discount, is_active, expires_at }).await?;
     Ok(Json(coupon))
 }
 
@@ -105,7 +123,8 @@ pub async fn validate(Query(query): Query<CouponCheck>) -> laravel::Result<Json<
         .get()
         .await?
         .into_iter()
-        .next();
+        .next()
+        .filter(|coupon| !coupon.is_expired());
 
     let Some(coupon) = coupon else {
         return Ok(Json(json!({
@@ -125,6 +144,7 @@ pub async fn validate(Query(query): Query<CouponCheck>) -> laravel::Result<Json<
             "discountPercent": coupon.discount_percent,
             "discountAmount": coupon.discount_amount,
             "maxDiscount": coupon.max_discount,
+            "expiresAt": coupon.expires_at.map(|at| at.as_second()),
             "discount": coupon.discount_for(subtotal),
         },
     })))

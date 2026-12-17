@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 import Logo from './logo';
-import { getCategories } from '@/lib/catalog';
+import type { Category } from '@/lib/catalog';
 import { site } from '@/lib/site-content';
 
-export default async function Footer() {
-  const tree = await getCategories();
-  const roots = [...tree].sort((a, b) => b.total - a.total);
+export default function Footer({ categories }: { categories: Category[] }) {
+  const roots = [...categories].sort((a, b) => b.total - a.total);
 
   return (
     <footer className="mt-20 border-t border-line bg-surface">

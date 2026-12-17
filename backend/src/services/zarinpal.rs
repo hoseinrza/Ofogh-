@@ -18,6 +18,27 @@ impl ZarinpalConfig {
         Some(Self { merchant_id, sandbox })
     }
 
+    /// Reads the gateway settings saved in the admin panel, falling back to `.env`.
+    pub async fn load() -> Option<Self> {
+        let settings = crate::http::handlers::settings::load_settings().await.ok()?;
+        let merchant_id = crate::http::handlers::settings::value_or_env(
+            &settings,
+            "zarinpal_merchant_id",
+            "ZARINPAL_MERCHANT_ID",
+        )?;
+        let sandbox = match settings
+            .get("zarinpal_sandbox")
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())
+        {
+            Some(value) => value == "1" || value.eq_ignore_ascii_case("true"),
+            None => std::env::var("ZARINPAL_SANDBOX")
+                .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
+                .unwrap_or(false),
+        };
+        Some(Self { merchant_id, sandbox })
+    }
+
     fn base(&self) -> &'static str {
         if self.sandbox {
             "https://sandbox.zarinpal.com"

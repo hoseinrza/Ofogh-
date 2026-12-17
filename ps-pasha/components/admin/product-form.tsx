@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ArrowRight, ImageIcon, ImagePlus, Save, Star, Trash2 } from 'lucide-react';
 import { api, ApiError, type ApiCategory, type ApiProduct, type ApiTag } from '@/lib/api';
+import { Alert, LoadingCard, PageHeader } from '@/components/admin/ui';
 
 type Draft = {
   name: string;
@@ -14,6 +16,7 @@ type Draft = {
   oldPrice: string;
   stock: string;
   image: string;
+  gallery: string[];
   description: string;
   isFeatured: boolean;
 };
@@ -52,22 +55,34 @@ export default function ProductForm({ productId }: { productId: number | null })
             oldPrice: product.oldPrice ? String(product.oldPrice) : '',
             stock: String(product.stock),
             image: product.image,
+            gallery: (product.images ?? []).filter((img) => Boolean(img) && img !== product.image),
             description: product.description,
             isFeatured: product.isFeatured,
           });
         } else {
           setDraft({
-            name: '', slug: '', categoryId: cats.data[0]?.id ?? 1, tagIds: [], price: '', oldPrice: '', stock: '0',
-            image: '', description: '', isFeatured: false,
+            name: '',
+            slug: '',
+            categoryId: cats.data[0]?.id ?? 1,
+            tagIds: [],
+            price: '',
+            oldPrice: '',
+            stock: '0',
+            image: '',
+            gallery: [],
+            description: '',
+            isFeatured: false,
           });
         }
       } catch {
-        if (active) setError('بارگذاری انجام نشد.');
+        if (active) setError('بارگذاری اطلاعات محصول انجام نشد.');
       } finally {
         if (active) setLoading(false);
       }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [productId]);
 
   function onImageFile(file: File | null) {
@@ -77,6 +92,25 @@ export default function ProductForm({ productId }: { productId: number | null })
       if (typeof reader.result === 'string') setDraft({ ...draft, image: reader.result });
     };
     reader.readAsDataURL(file);
+  }
+
+  function onGalleryFiles(files: FileList | null) {
+    if (!files || !draft) return;
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    let pending = list.length;
+    const results: string[] = [];
+    list.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') results.push(reader.result);
+        pending -= 1;
+        if (pending === 0) {
+          setDraft((current) => (current ? { ...current, gallery: [...current.gallery, ...results] } : current));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   async function save(event: React.FormEvent) {
@@ -94,6 +128,7 @@ export default function ProductForm({ productId }: { productId: number | null })
       old_price: draft.oldPrice ? Number(draft.oldPrice) : null,
       stock: Number(draft.stock),
       image: draft.image,
+      gallery: draft.gallery,
       description: draft.description,
       is_featured: draft.isFeatured,
     };
@@ -113,112 +148,310 @@ export default function ProductForm({ productId }: { productId: number | null })
     }
   }
 
-  if (loading || !draft) {
-    return <div className="container-page py-20 text-center text-sm text-zinc-500">در حال بارگذاری...</div>;
+  if (loading) {
+    return <LoadingCard label="در حال بارگذاری فرم محصول..." />;
   }
 
-  return (
-    <form onSubmit={save} className="container-page py-6">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-black">{productId ? 'ویرایش محصول' : 'محصول جدید'}</h1>
-        <div className="flex gap-2">
-          <Link href="/admin/products" className="btn btn-ghost">بازگشت</Link>
-          <button type="submit" disabled={busy} className="btn btn-primary disabled:opacity-60">
-            {busy ? 'در حال ذخیره...' : 'انتشار'}
-          </button>
-        </div>
+  if (error && !draft) {
+    return (
+      <div className="space-y-3">
+        <Alert tone="error">{error}</Alert>
+        <Link href="/admin/products" className="a-btn a-btn-ghost">
+          <ArrowRight className="size-4" />
+          بازگشت به محصولات
+        </Link>
       </div>
+    );
+  }
 
-      {message && <p className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-ok">{message}</p>}
-      {error && <p className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">{error}</p>}
+  if (!draft) return null;
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <PageHeader
+        title={productId ? 'ویرایش محصول' : 'محصول جدید'}
+        subtitle="اطلاعات، قیمت و تصویر محصول را کامل کنید."
+      >
+        <Link href="/admin/products" className="a-btn a-btn-ghost">
+          <ArrowRight className="size-4" />
+          بازگشت
+        </Link>
+        <button type="submit" disabled={busy} className="a-btn a-btn-primary">
+          <Save className="size-4" />
+          {busy ? 'در حال ذخیره...' : productId ? 'ذخیره تغییرات' : 'انتشار محصول'}
+        </button>
+      </PageHeader>
+
+      <Alert tone="ok">{message}</Alert>
+      <Alert tone="error">{error}</Alert>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="space-y-4">
-          <input
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-            placeholder="عنوان محصول"
-            required
-            className="w-full rounded-xl border border-line bg-panel px-4 py-3 text-lg font-bold outline-none focus:border-brand/70"
-          />
-          <input
-            value={draft.slug}
-            onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
-            dir="ltr"
-            placeholder="نامک (slug)"
-            required
-            className="w-full rounded-xl border border-line bg-panel px-4 py-2 text-sm outline-none focus:border-brand/70"
-          />
-          <textarea
-            value={draft.description}
-            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-            rows={14}
-            placeholder="توضیحات محصول..."
-            className="w-full rounded-xl border border-line bg-panel px-4 py-3 text-sm outline-none focus:border-brand/70"
-          />
+          <section className="a-card space-y-4 p-5">
+            <div>
+              <h2 className="text-sm font-black">اطلاعات اصلی</h2>
+              <p className="mt-0.5 text-[11px] text-zinc-500">عنوان، نامک و توضیحات محصول</p>
+            </div>
+
+            <label className="block">
+              <span className="a-label">عنوان محصول</span>
+              <input
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                placeholder="مثلاً دسته بازی DualSense"
+                required
+                className="a-input text-sm font-bold"
+              />
+            </label>
+
+            <label className="block">
+              <span className="a-label">نامک (slug)</span>
+              <input
+                value={draft.slug}
+                onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
+                dir="ltr"
+                placeholder="dualsense-controller"
+                required
+                className="a-input"
+              />
+              <span className="mt-1 block text-[10px] text-zinc-500">
+                در نشانی محصول استفاده می‌شود؛ فقط حروف انگلیسی، عدد و خط تیره.
+              </span>
+            </label>
+
+            <label className="block">
+              <span className="a-label">توضیحات</span>
+              <textarea
+                value={draft.description}
+                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                rows={13}
+                placeholder="مشخصات و توضیحات کامل محصول..."
+                className="a-input min-h-64 resize-y leading-6"
+              />
+            </label>
+          </section>
+
+          <section className="a-card p-5">
+            <div className="mb-3">
+              <h2 className="text-sm font-black">تگ‌ها</h2>
+              <p className="mt-0.5 text-[11px] text-zinc-500">تگ‌های مرتبط با محصول را انتخاب کنید.</p>
+            </div>
+            {tags.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line bg-surface/40 p-4 text-center text-[11px] text-zinc-500">
+                هنوز تگی ثبت نشده است. از بخش «تگ‌ها» تگ بسازید.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {tags.map((t) => {
+                  const checked = draft.tagIds.includes(t.id);
+                  return (
+                    <label
+                      key={t.id}
+                      className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-bold transition ${
+                        checked
+                          ? 'border-brand/40 bg-brand/5 text-brand'
+                          : 'border-line bg-panel text-zinc-500 hover:border-brand/30'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          const next = e.target.checked
+                            ? [...draft.tagIds, t.id]
+                            : draft.tagIds.filter((id) => id !== t.id);
+                          setDraft({ ...draft, tagIds: next });
+                        }}
+                        className="size-3.5 accent-[var(--color-brand)]"
+                      />
+                      {t.name}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-xl border border-line bg-panel p-4">
-            <h3 className="mb-3 text-sm font-bold">انتشار</h3>
-            <label className="mb-3 flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={draft.isFeatured} onChange={(e) => setDraft({ ...draft, isFeatured: e.target.checked })} className="size-4 accent-[var(--color-brand)]" />
-              محصول ویژه
-            </label>
-            <button type="submit" disabled={busy} className="btn btn-primary w-full disabled:opacity-60">
-              {busy ? 'در حال ذخیره...' : 'ذخیره'}
-            </button>
-          </div>
+          <section className="a-card p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-black">تصویر شاخص</h2>
+                <p className="mt-0.5 text-[11px] text-zinc-500">تصویر اصلی محصول در فروشگاه</p>
+              </div>
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                <ImageIcon className="size-4" />
+              </span>
+            </div>
 
-          <div className="rounded-xl border border-line bg-panel p-4 space-y-3">
-            <h3 className="text-sm font-bold">دسته و قیمت</h3>
-            <label className="block">
-              <span className="mb-1 block text-xs text-zinc-400">دسته</span>
-              <select value={draft.categoryId} onChange={(e) => setDraft({ ...draft, categoryId: Number(e.target.value) })} className="w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-brand/70">
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-zinc-400">تگ‌ها</span>
-              <div className="max-h-32 overflow-y-auto rounded-xl border border-line bg-night p-2 text-sm">
-                {tags.length === 0 && <span className="text-xs text-zinc-500">تگی ثبت نشده.</span>}
-                {tags.map((t) => (
-                  <label key={t.id} className="flex items-center gap-2 py-1 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={draft.tagIds.includes(t.id)}
-                      onChange={(e) => {
-                        const next = e.target.checked
-                          ? [...draft.tagIds, t.id]
-                          : draft.tagIds.filter((id) => id !== t.id);
-                        setDraft({ ...draft, tagIds: next });
-                      }}
-                      className="size-4 accent-[var(--color-brand)]"
-                    />
-                    {t.name}
-                  </label>
+            <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-dashed border-line bg-surface/40">
+              {draft.image ? (
+                <img src={draft.image} alt="" className="size-full object-contain" />
+              ) : (
+                <div className="flex flex-col items-center gap-1.5 text-zinc-500">
+                  <ImagePlus className="size-7" />
+                  <span className="text-[10px]">هنوز تصویری انتخاب نشده است.</span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-3 flex items-center gap-2">
+              <label className="a-btn a-btn-ghost flex-1 cursor-pointer">
+                <ImagePlus className="size-4" />
+                {draft.image ? 'تغییر تصویر' : 'انتخاب تصویر'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    onImageFile(e.target.files?.[0] ?? null);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              {draft.image && (
+                <button
+                  type="button"
+                  onClick={() => setDraft({ ...draft, image: '' })}
+                  className="a-icon-btn a-icon-btn-danger"
+                  title="حذف تصویر"
+                  aria-label="حذف تصویر"
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              )}
+            </div>
+          </section>
+
+          <section className="a-card p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-black">تصاویر دیگر (گالری)</h2>
+                <p className="mt-0.5 text-[11px] text-zinc-500">تصاویر اضافی محصول در صفحهٔ جزئیات</p>
+              </div>
+              <label className="a-btn a-btn-ghost cursor-pointer py-2 text-[11px]">
+                <ImagePlus className="size-3.5" />
+                افزودن
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    onGalleryFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+
+            {draft.gallery.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line bg-surface/40 p-4 text-center text-[11px] text-zinc-500">
+                هنوز تصویر اضافی‌ای انتخاب نشده است.
+              </p>
+            ) : (
+              <div className="grid grid-cols-3 gap-2">
+                {draft.gallery.map((src, index) => (
+                  <div key={`${src.slice(0, 24)}-${index}`} className="relative aspect-square overflow-hidden rounded-xl border border-line bg-surface/40">
+                    <img src={src} alt="" className="size-full object-cover" loading="lazy" />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft({ ...draft, gallery: draft.gallery.filter((_, i) => i !== index) })
+                      }
+                      className="absolute left-1 top-1 grid size-6 place-items-center rounded-full bg-black/60 text-white hover:bg-red-600"
+                      aria-label="حذف تصویر"
+                      title="حذف تصویر"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
                 ))}
               </div>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-zinc-400">قیمت (تومان)</span>
-              <input value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} type="number" min={0} dir="ltr" required className="w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-brand/70" />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-zinc-400">قیمت قبل از تخفیف</span>
-              <input value={draft.oldPrice} onChange={(e) => setDraft({ ...draft, oldPrice: e.target.value })} type="number" min={0} dir="ltr" className="w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-brand/70" />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-zinc-400">موجودی</span>
-              <input value={draft.stock} onChange={(e) => setDraft({ ...draft, stock: e.target.value })} type="number" min={0} dir="ltr" required className="w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-brand/70" />
-            </label>
-          </div>
+            )}
+          </section>
 
-          <div className="rounded-xl border border-line bg-panel p-4">
-            <h3 className="mb-3 text-sm font-bold">تصویر شاخص</h3>
-            <input type="file" accept="image/*" onChange={(e) => onImageFile(e.target.files?.[0] ?? null)} className="w-full text-xs" />
-            {draft.image && <img src={draft.image} alt="" className="mt-3 h-40 w-full rounded-xl object-contain bg-black" />}
-          </div>
+          <section className="a-card p-5">
+            <h2 className="mb-3 text-sm font-black">دسته و قیمت</h2>
+            <div className="space-y-3.5">
+              <label className="block">
+                <span className="a-label">دسته‌بندی</span>
+                <select
+                  value={draft.categoryId}
+                  onChange={(e) => setDraft({ ...draft, categoryId: Number(e.target.value) })}
+                  className="a-input"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-1">
+                <label className="block">
+                  <span className="a-label">قیمت (تومان)</span>
+                  <input
+                    value={draft.price}
+                    onChange={(e) => setDraft({ ...draft, price: e.target.value })}
+                    type="number"
+                    min={0}
+                    dir="ltr"
+                    required
+                    className="a-input"
+                  />
+                </label>
+                <label className="block">
+                  <span className="a-label">قیمت قبل از تخفیف (تومان)</span>
+                  <input
+                    value={draft.oldPrice}
+                    onChange={(e) => setDraft({ ...draft, oldPrice: e.target.value })}
+                    type="number"
+                    min={0}
+                    dir="ltr"
+                    placeholder="اختیاری"
+                    className="a-input"
+                  />
+                </label>
+                <label className="block">
+                  <span className="a-label">موجودی</span>
+                  <input
+                    value={draft.stock}
+                    onChange={(e) => setDraft({ ...draft, stock: e.target.value })}
+                    type="number"
+                    min={0}
+                    dir="ltr"
+                    required
+                    className="a-input"
+                  />
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section className="a-card p-5">
+            <h2 className="mb-3 text-sm font-black">انتشار</h2>
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-line bg-surface/40 px-3.5 py-3">
+              <span className="flex items-center gap-2">
+                <Star className={`size-4 ${draft.isFeatured ? 'fill-amber-500 text-amber-500' : 'text-zinc-500'}`} />
+                <span>
+                  <span className="block text-xs font-bold">محصول ویژه</span>
+                  <span className="block text-[10px] text-zinc-500">نمایش در بخش پیشنهاد ویژه</span>
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                checked={draft.isFeatured}
+                onChange={(e) => setDraft({ ...draft, isFeatured: e.target.checked })}
+                className="size-4 accent-[var(--color-brand)]"
+              />
+            </label>
+            <button type="submit" disabled={busy} className="a-btn a-btn-primary mt-3 w-full">
+              <Save className="size-4" />
+              {busy ? 'در حال ذخیره...' : productId ? 'ذخیره تغییرات' : 'انتشار محصول'}
+            </button>
+          </section>
         </aside>
       </div>
     </form>

@@ -9,11 +9,13 @@ export default function AddToCart({
   full = false,
   variant = 'icon',
   disabled = false,
+  className = '',
 }: {
   slug: string;
   full?: boolean;
   variant?: 'icon' | 'pill';
   disabled?: boolean;
+  className?: string;
 }) {
   const { add } = useCart();
   const [added, setAdded] = useState(false);
@@ -31,7 +33,7 @@ export default function AddToCart({
         type="button"
         onClick={handleClick}
         disabled={disabled}
-        className={`btn w-full ${disabled ? 'cursor-not-allowed bg-surface text-zinc-500' : 'btn-primary'}`}
+        className={`btn w-full ${disabled ? 'cursor-not-allowed bg-surface text-zinc-500' : 'btn-primary'} ${className}`}
       >
         {disabled ? 'این کالا ناموجود است' : added ? 'به سبد اضافه شد' : 'افزودن به سبد خرید'}
         {!disabled && (added ? <Check className="size-5" /> : <ShoppingCart className="size-5" />)}

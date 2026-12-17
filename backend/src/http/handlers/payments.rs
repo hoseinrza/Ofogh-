@@ -30,7 +30,7 @@ pub async fn zarinpal_callback(
         .next()
         .or_abort(404)?;
 
-    if let Some(cfg) = crate::services::zarinpal::ZarinpalConfig::from_env() {
+    if let Some(cfg) = crate::services::zarinpal::ZarinpalConfig::load().await {
         match crate::services::zarinpal::verify_payment(&cfg, &authority, order.total).await {
             Ok(ref_id) => {
                 // mark as processing/paid

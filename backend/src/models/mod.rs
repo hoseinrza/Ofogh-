@@ -1,3 +1,4 @@
+mod comment;
 mod api_token;
 mod category;
 mod coupon;
@@ -6,12 +7,14 @@ mod hero_banner;
 mod order;
 mod order_item;
 mod otp_code;
+mod post;
 mod product;
 mod setting;
 mod tag;
 mod user;
 mod visit;
 
+pub use comment::Comment;
 pub use api_token::ApiToken;
 pub use category::Category;
 pub use coupon::Coupon;
@@ -20,6 +23,7 @@ pub use hero_banner::HeroBanner;
 pub use order::Order;
 pub use order_item::OrderItem;
 pub use otp_code::OtpCode;
+pub use post::Post;
 pub use product::Product;
 pub use setting::Setting;
 pub use tag::Tag;

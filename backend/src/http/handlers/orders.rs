@@ -1,13 +1,11 @@
 use std::collections::HashMap;
 
 use laravel::auth::Authenticated;
-use laravel::config::Section;
 use laravel::http::Created;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::config::services::Kavenegar;
 use crate::http::handlers::settings::{self, DEFAULT_FREE_SHIPPING, DEFAULT_SHIPPING_COST};
 use crate::models::{Coupon, Order, OrderItem, Product, User};
 use crate::services::tapin;
@@ -108,7 +106,6 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
-    sms: Section<Kavenegar>,
     Valid(input): Valid<StoreOrder>,
 ) -> laravel::Result<Created<Value>> {
     let lines = resolve_lines(&input.items).await?;
@@ -262,7 +259,7 @@ pub async fn store(
         || tapin_payment_method.eq_ignore_ascii_case("zarinpal")
         || tapin_payment_method.eq_ignore_ascii_case("card");
     if is_online {
-        if let Some(cfg) = crate::services::zarinpal::ZarinpalConfig::from_env() {
+        if let Some(cfg) = crate::services::zarinpal::ZarinpalConfig::load().await {
             let app_url = std::env::var("APP_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".to_string());
             let callback = format!(
                 "{}/api/payments/zarinpal/callback?order={}",
@@ -283,12 +280,14 @@ pub async fn store(
     }
 
     // Send order confirmation SMS (best-effort).
-    let key = sms.api_key.as_deref().map(str::trim).filter(|k| !k.is_empty());
-    if let Some(key) = key {
+    let settings = settings::load_settings().await?;
+    let sms_key = settings::value_or_env(&settings, "kavenegar_api_key", "KAVENEGAR_API_KEY");
+    let sms_sender = settings::value_or_env(&settings, "kavenegar_sender", "KAVENEGAR_SENDER").unwrap_or_default();
+    if let Some(key) = sms_key {
         let message = format!("سفارش {} با موفقیت ثبت شد. پی‌اس پاشا", order.order_number);
         let url = format!("https://api.kavenegar.com/v1/{}/sms/send.json", key);
         let _ = laravel::http::client::post(&url)
-            .form([("receptor", tapin_customer_phone.as_str()), ("message", message.as_str()), ("sender", sms.sender.trim())])
+            .form([("receptor", tapin_customer_phone.as_str()), ("message", message.as_str()), ("sender", sms_sender.trim())])
             .await;
     }
 
@@ -404,7 +403,8 @@ async fn discount_for(code: &str, subtotal: i64) -> laravel::Result<i64> {
         .get()
         .await?
         .into_iter()
-        .next();
+        .next()
+        .filter(|coupon| !coupon.is_expired());
 
     Ok(coupon.map(|coupon| coupon.discount_for(subtotal)).unwrap_or(0))
 }

@@ -4,9 +4,11 @@ import type { ReactNode } from 'react';
 import {
   BadgeCheck,
   ChevronLeft,
+  Gamepad2,
   Headphones,
   Quote,
   ShieldCheck,
+  Sparkles,
   Star,
   Truck,
   Wallet,
@@ -20,8 +22,9 @@ import { categoryIds, getCategories } from '@/lib/catalog';
 import { getCatalog } from '@/lib/store';
 import { fa } from '@/lib/format';
 import { imageSrc } from '@/lib/image';
-import { formatDate, posts } from '@/lib/blog';
-import { faqs as faqContent, homeSections, installService, returns as returnPolicy } from '@/lib/site-content';
+import { formatDate, getPosts } from '@/lib/blog';
+import BlogCover from '@/components/blog-cover';
+import { faqs as faqContent, homeSections, installService, returns as returnPolicy, site } from '@/lib/site-content';
 
 const trustItems = [
   { icon: BadgeCheck, title: 'تضمین اصالت کالا', desc: 'اورجینال و پلمپ' },
@@ -31,12 +34,6 @@ const trustItems = [
 ];
 
 const brands = ['PlayStation', 'Xbox', 'Nintendo', 'Meta Quest', 'DualSense', 'Thrustmaster'];
-
-const promoThemes = [
-  'from-[#c5161c] to-[#780b0f]',
-  'from-[#24262d] to-[#0f1014]',
-  'from-[#a5131a] to-[#5d0a0d]',
-];
 
 const faqs = faqContent.groups.flatMap((group) => group.items).slice(0, 4);
 
@@ -90,15 +87,20 @@ export const revalidate = 0;
 
 export default async function HomePage() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
-  const [catalog, tree, heroRes] = await Promise.all([
+  const [catalog, tree, heroRes, posts] = await Promise.all([
     getCatalog(),
     getCategories(),
     fetch(`${apiUrl}/api/hero-banners`, { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ data: [] })),
+    getPosts(),
   ]);
   const heroImages = (heroRes?.data ?? []).map((b: { image: string }) => b.image).filter(Boolean);
   const heroList = heroImages.length ? heroImages : ['/hero/hero-1.webp', '/hero/hero-2.webp', '/hero/hero-3.webp'];
 
   const roots = [...tree].sort((a, b) => b.total - a.total);
+  const featuredRoot = roots.find((category) => category.name.includes('کنسول')) ?? roots[0];
+  const categoryTiles = featuredRoot
+    ? [featuredRoot, ...roots.filter((category) => category.id !== featuredRoot.id)]
+    : roots;
 
   const deals = catalog
     .filter((product) => discountOf(product.price, product.oldPrice) > 0)
@@ -114,13 +116,6 @@ export default async function HomePage() {
   const ratingAverage = catalog.length
     ? catalog.reduce((sum, product) => sum + (product.rating ?? 0), 0) / catalog.length
     : 0;
-
-  const consoleRoot = roots.find((category) => category.name.includes('کنسول'));
-  const consoleIds = consoleRoot ? categoryIds(tree, consoleRoot.slug) : [];
-  const installImage = catalog.find(
-    (product) => consoleIds.includes(product.categoryId ?? -1) && product.image,
-  )?.image;
-
 
   return (
     <div className="container-page space-y-3 py-3 sm:space-y-4 sm:py-5">
@@ -147,57 +142,130 @@ export default async function HomePage() {
         </div>
       </Block>
 
-      {/* Categories as colored promo tiles. */}
+      {/* Categories: one brand feature card and clean subcategory hub cards. */}
       <Block>
         <BlockHead title={homeSections.categories.title} href="/products" linkLabel="همه محصولات" />
 
-        <div className="grid gap-2.5 sm:grid-cols-3">
-          {roots.map((category, index) => {
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-[1.65fr_1fr] lg:grid-rows-2">
+          {categoryTiles.map((category, index) => {
             const Icon = categoryIcon(category.icon);
             const ids = categoryIds(tree, category.slug);
             const cover =
               category.image ??
               catalog.find((product) => ids.includes(product.categoryId ?? -1) && product.image)?.image;
+            const href = `/products?cat=${encodeURIComponent(category.slug)}`;
+            const children = category.children
+              .filter((child) => child.total > 0)
+              .sort((a, b) => b.total - a.total)
+              .slice(0, 3);
+
+            if (index === 0) {
+              return (
+                <article
+                  key={category.slug}
+                  className="group relative col-span-2 flex items-center gap-3.5 overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#c5161c_0%,#9c1116_55%,#6f0b0f_100%)] p-4 text-white shadow-[0_22px_40px_-30px_rgba(197,22,28,0.95)] lg:col-span-1 lg:row-span-2 lg:min-h-[300px] lg:gap-5 lg:p-7"
+                >
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(255,255,255,0.18),transparent_55%)]"
+                  />
+                  <Icon
+                    aria-hidden
+                    className="pointer-events-none absolute -bottom-6 -left-5 size-36 text-white/[0.07]"
+                  />
+
+                  <div className="relative size-28 shrink-0 self-center sm:size-36 lg:size-64 xl:size-72">
+                    {cover ? (
+                      <Image
+                        src={imageSrc(cover)}
+                        alt={category.name}
+                        fill
+                        unoptimized
+                        loading="eager"
+                        sizes="(min-width: 1280px) 288px, (min-width: 1024px) 256px, 144px"
+                        className="object-contain drop-shadow-[0_20px_28px_rgba(0,0,0,0.38)] transition duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <span className="grid h-full place-items-center text-white/40">
+                        <Icon className="size-12" />
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="relative flex min-w-0 flex-1 flex-col gap-1.5 lg:gap-2.5">
+                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold backdrop-blur lg:px-3 lg:text-[11px]">
+                      <Icon className="size-3.5" />
+                      {fa(category.total)} محصول
+                    </span>
+                    <h3 className="text-base font-black leading-6 sm:text-lg lg:text-2xl lg:leading-9">
+                      <Link href={href} className="after:absolute after:inset-0 after:content-['']">
+                        {category.name}
+                      </Link>
+                    </h3>
+                    {children.length > 0 && (
+                      <div className="relative z-10 flex flex-wrap gap-1.5 lg:gap-2">
+                        {children.map((child) => (
+                          <Link
+                            key={child.slug}
+                            href={`/products?cat=${encodeURIComponent(child.slug)}`}
+                            className="rounded-lg bg-black/20 px-2 py-1 text-[10px] font-bold text-white/90 transition hover:bg-white hover:text-brand lg:rounded-xl lg:px-2.5 lg:py-1.5 lg:text-[11px]"
+                          >
+                            {child.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                    <span className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-[11px] font-black text-brand shadow-[0_12px_24px_-16px_rgba(0,0,0,0.7)] transition group-hover:bg-white/90 lg:mt-2 lg:px-5 lg:py-2.5 lg:text-xs">
+                      مشاهده و خرید
+                      <ChevronLeft className="size-3.5 transition group-hover:-translate-x-1" />
+                    </span>
+                  </div>
+                </article>
+              );
+            }
 
             return (
-              <Link
+              <article
                 key={category.slug}
-                href={`/products?cat=${encodeURIComponent(category.slug)}`}
-                className={`group relative flex min-h-32 items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-bl ${
-                  promoThemes[index % promoThemes.length]
-                } p-3 text-white`}
+                className="group relative col-span-1 flex flex-col gap-2 rounded-2xl border border-line bg-surface/50 p-3 transition hover:border-brand/35 hover:bg-panel hover:shadow-[0_18px_36px_-28px_rgba(197,22,28,0.5)] sm:p-4 lg:flex-row lg:items-center lg:gap-4 lg:p-5"
               >
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.16),transparent_55%)]"
-                />
-
-                <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-white/95 p-1 sm:size-24">
-                  {cover ? (
-                    <Image
-                      src={imageSrc(cover)}
-                      alt={category.name}
-                      fill
-                      unoptimized
-                      sizes="112px"
-                      className="object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.4)] transition duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <span className="grid h-full place-items-center text-white/40">
-                      <Icon className="size-10" />
-                    </span>
-                  )}
-                </div>
-
-                <div className="relative flex min-w-0 flex-1 flex-col items-end gap-1 text-right">
-                  <span className="text-[10px] text-white/70">{fa(category.total)} محصول</span>
-                  <h3 className="text-sm font-black leading-6 sm:text-base">{category.name}</h3>
-                  <span className="chip mt-1 bg-black/30 text-white">
-                    مشاهده و خرید
-                    <ChevronLeft className="size-3" />
+                <div className="flex items-start justify-between gap-2 lg:flex-col lg:items-center lg:gap-2">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand transition group-hover:bg-brand group-hover:text-white lg:size-14 lg:rounded-2xl">
+                    <Icon className="size-5 lg:size-7" />
+                  </span>
+                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[10px] font-bold text-zinc-500">
+                    {fa(category.total)} محصول
                   </span>
                 </div>
-              </Link>
+
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <h3 className="text-[13px] font-black leading-6 sm:text-[15px] lg:text-lg">
+                    <Link href={href} className="after:absolute after:inset-0 after:content-['']">
+                      {category.name}
+                    </Link>
+                  </h3>
+
+                  {children.length > 0 && (
+                    <ul className="relative z-10 hidden flex-wrap gap-1.5 sm:flex">
+                      {children.map((child) => (
+                        <li key={child.slug}>
+                          <Link
+                            href={`/products?cat=${encodeURIComponent(child.slug)}`}
+                            className="inline-flex rounded-lg border border-line bg-panel px-2 py-1 text-[10px] font-bold text-zinc-500 transition hover:border-brand hover:text-brand"
+                          >
+                            {child.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <span className="mt-auto inline-flex items-center gap-1 pt-1 text-[11px] font-bold text-brand lg:text-xs">
+                    مشاهده محصولات
+                    <ChevronLeft className="size-3.5 transition group-hover:-translate-x-1" />
+                  </span>
+                </div>
+              </article>
             );
           })}
         </div>
@@ -259,31 +327,48 @@ export default async function HomePage() {
       </Block>
 
       {/* Install service. */}
-      <section className="card-block theme-dark overflow-hidden">
-        <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-8">
+      <section className="card-block theme-dark relative overflow-hidden">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-brand/25 blur-3xl"
+        />
+
+        <div className="relative grid gap-5 p-4 sm:p-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-8">
           <div>
-            <span className="text-[11px] font-bold text-brand-soft">خدمات فروشگاه</span>
-            <h2 className="mt-1.5 text-base font-black text-ink sm:text-xl">{installService.title}</h2>
-            <p className="mt-2 max-w-2xl text-[12px] leading-6 text-zinc-400 sm:text-sm sm:leading-7">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10.5px] font-bold text-brand-soft">
+              <Sparkles className="size-3.5" />
+              خدمات فروشگاه
+            </span>
+            <h2 className="mt-2.5 text-lg font-black leading-8 text-ink sm:text-2xl sm:leading-10">
+              {installService.title}
+            </h2>
+            <p className="mt-2.5 max-w-2xl text-[12px] leading-6 text-zinc-400 sm:text-[13px] sm:leading-8">
               {installService.text}
             </p>
-            <Link href="/contact" className="btn btn-primary mt-3.5 w-full sm:mt-4 sm:w-auto">
-              {installService.cta}
-              <ChevronLeft className="size-4" />
-            </Link>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+              <Link href="/contact" className="btn btn-primary w-full rounded-xl px-5 py-3 sm:w-auto">
+                {installService.cta}
+                <ChevronLeft className="size-4" />
+              </Link>
+              <span className="text-center text-[10.5px] text-zinc-500 sm:text-right">{site.hours}</span>
+            </div>
           </div>
 
-          <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-white/10 bg-[radial-gradient(circle_at_40%_50%,rgba(197,22,28,0.32),transparent_65%)] sm:aspect-[16/10]">
-            {installImage ? (
+          <div className="order-first lg:order-none">
+            <div className="relative aspect-[3/2]">
               <Image
-                src={imageSrc(installImage)}
-                alt="کنسول بازی"
+                src={imageSrc('/images/install-service.webp')}
+                alt="کنسول‌های بازی پلی‌استیشن ۵، پلی‌استیشن ۴ و ایکس‌باکس به همراه دسته‌های بازی"
                 fill
                 unoptimized
-                sizes="(min-width: 1024px) 420px, 100vw"
-                className="object-contain p-5 sm:p-7"
+                sizes="(min-width: 1024px) 460px, 100vw"
+                className="object-contain"
               />
-            ) : null}
+              <span className="absolute left-1 top-1 inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-[10.5px] font-black text-white shadow-[0_10px_20px_-10px_rgba(197,22,28,0.95)]">
+                <Gamepad2 className="size-3.5" />
+                نصب و راه‌اندازی تخصصی
+              </span>
+            </div>
           </div>
         </div>
       </section>
@@ -362,14 +447,12 @@ export default async function HomePage() {
               href={`/blog/${post.slug}`}
               className="group flex flex-col overflow-hidden rounded-xl bg-surface p-2.5 transition hover:bg-[#eceef2]"
             >
-              <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-[linear-gradient(135deg,#c5161c,#7a0d11)]">
-                <div className="absolute inset-0 flex items-center justify-center gap-2.5 text-xl text-white/25">
-                  <span>✕</span>
-                  <span>○</span>
-                  <span>□</span>
-                  <span>△</span>
-                </div>
-              </div>
+              <BlogCover
+                src={post.cover}
+                alt={post.title}
+                sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 90vw"
+                className="aspect-[16/9] rounded-lg"
+              />
               <span className="mt-2 text-[10px] text-zinc-600">{formatDate(post.date)}</span>
               <h3 className="mt-1 line-clamp-2 text-[12px] font-bold leading-5 text-zinc-300 group-hover:text-brand">
                 {post.title}

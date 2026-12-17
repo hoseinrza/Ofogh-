@@ -28,7 +28,7 @@ export default function UserMenu() {
     return (
       <Link
         href="/login"
-        className="flex h-10 items-center gap-2 rounded-xl border border-line bg-panel px-2.5 text-sm font-bold text-zinc-300 transition hover:border-brand/60 hover:text-ink sm:h-11 sm:px-3"
+        className="flex h-10 items-center gap-2 rounded-xl border border-line bg-panel px-2.5 text-[13px] font-bold text-zinc-300 transition hover:border-brand/50 hover:text-brand sm:h-11 sm:px-3"
       >
         <LogIn className="size-4" />
         <span className="hidden sm:inline">ورود</span>
@@ -41,7 +41,7 @@ export default function UserMenu() {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex h-10 items-center gap-2 rounded-xl border border-line bg-panel px-2 text-sm font-bold text-zinc-200 transition hover:border-brand/60 hover:text-ink sm:h-11 sm:px-3"
+        className="flex h-10 items-center gap-2 rounded-xl border border-line bg-panel px-2 text-[13px] font-bold text-zinc-200 transition hover:border-brand/50 hover:text-brand sm:h-11 sm:px-3"
         aria-expanded={open}
         aria-haspopup="menu"
       >
@@ -49,7 +49,7 @@ export default function UserMenu() {
           <UserRound className="size-4" />
         </span>
         <span className="hidden max-w-24 truncate sm:inline">{user.name}</span>
-        <ChevronDown className="size-3.5 text-zinc-500" />
+        <ChevronDown className="hidden size-3.5 text-zinc-500 sm:block" />
       </button>
 
       {open && (
@@ -67,7 +67,7 @@ export default function UserMenu() {
           <Link
             href="/account"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-zinc-300 hover:bg-night hover:text-ink"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-zinc-300 hover:bg-surface hover:text-ink"
           >
             <UserRound className="size-4" />
             حساب من
@@ -77,7 +77,7 @@ export default function UserMenu() {
             <Link
               href="/admin"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-zinc-300 hover:bg-night hover:text-ink"
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-zinc-300 hover:bg-surface hover:text-ink"
             >
               <LayoutDashboard className="size-4" />
               پنل مدیریت
