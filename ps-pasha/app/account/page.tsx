@@ -29,10 +29,16 @@ export default function AccountPage() {
   const [email, setEmail] = useState('');
   const [profileMessage, setProfileMessage] = useState('');
   const [profileError, setProfileError] = useState('');
+  const [paymentNotice, setPaymentNotice] = useState<'' | 'success' | 'failed'>('');
 
   useEffect(() => {
     if (ready && !user) router.replace('/login');
   }, [ready, user, router]);
+
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get('payment');
+    if (status === 'success' || status === 'failed') setPaymentNotice(status);
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -114,6 +120,21 @@ export default function AccountPage() {
           </button>
         </div>
       </div>
+
+      {paymentNotice && (
+        <div
+          className={`mt-6 flex items-start gap-2 rounded-2xl border px-4 py-3 text-xs leading-6 ${
+            paymentNotice === 'success'
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-ok'
+              : 'border-red-500/30 bg-red-500/10 text-red-400'
+          }`}
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          {paymentNotice === 'success'
+            ? 'پرداخت شما با موفقیت انجام شد و سفارش در حال پردازش است.'
+            : 'پرداخت انجام نشد یا لغو شد. می‌توانید دوباره از سبد خرید اقدام کنید.'}
+        </div>
+      )}
 
       <div className="mt-8 space-y-6">
         <section className="rounded-2xl border border-line bg-panel p-5">

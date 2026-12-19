@@ -26,11 +26,11 @@ impl ZarinpalConfig {
     }
 
     fn base(&self) -> &'static str {
-        "https://api.zarinpal.com"
+        "https://payment.zarinpal.com"
     }
 
     fn gateway(&self) -> &'static str {
-        "https://www.zarinpal.com/pg/StartPay"
+        "https://payment.zarinpal.com/pg/StartPay"
     }
 }
 

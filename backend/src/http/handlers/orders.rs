@@ -38,6 +38,8 @@ pub struct StoreOrder {
     pub package_weight: Option<i32>,
     #[validate(max_length(20))]
     pub postal_code: Option<String>,
+    #[validate(max_length(300))]
+    pub callback_url: Option<String>,
 }
 
 struct Line {
@@ -259,15 +261,21 @@ pub async fn store(
         || tapin_payment_method.eq_ignore_ascii_case("card");
     if is_online {
         if let Some(cfg) = crate::services::zarinpal::ZarinpalConfig::load().await {
-            let app_url = std::env::var("APP_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".to_string());
+            let app_url = input
+                .callback_url
+                .clone()
+                .map(|value| value.trim().to_string())
+                .filter(|value| value.starts_with("http://") || value.starts_with("https://"))
+                .unwrap_or_else(|| std::env::var("APP_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".to_string()));
             let callback = format!(
                 "{}/api/payments/zarinpal/callback?order={}",
                 app_url.trim_end_matches('/'),
                 order.order_number
             );
+            // Zarinpal expects the amount in Rials; store prices are in Tomans.
             if let Ok(authority) = crate::services::zarinpal::request_payment(
                 &cfg,
-                total,
+                total * 10,
                 &format!("سفارش {}", order.order_number),
                 &callback,
             )

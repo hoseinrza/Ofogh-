@@ -31,7 +31,8 @@ pub async fn zarinpal_callback(
         .or_abort(404)?;
 
     if let Some(cfg) = crate::services::zarinpal::ZarinpalConfig::load().await {
-        match crate::services::zarinpal::verify_payment(&cfg, &authority, order.total).await {
+        // Zarinpal expects the amount in Rials; stored order totals are in Tomans.
+        match crate::services::zarinpal::verify_payment(&cfg, &authority, order.total * 10).await {
             Ok(ref_id) => {
                 // mark as processing/paid
                 laravel::model::update!(order { status: "processing".to_string() }).await?;

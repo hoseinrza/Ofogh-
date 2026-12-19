@@ -379,6 +379,7 @@ export default function CheckoutPage() {
             city_code: form.cityCode ? Number(form.cityCode) : undefined,
             package_weight: packageWeight,
             coupon_code: coupon.coupon?.code || undefined,
+            callback_url: window.location.origin,
             items: orderItems,
           },
         },
