@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::http::guards::ApiTokens;
-use crate::http::handlers::{analytics, auth, categories, comments, coupons, favorites, hero_banners, orders, payments, posts, products, settings, shipping, stats, tags, users};
+use crate::http::handlers::{analytics, auth, categories, comments, coupons, favorites, hero_banners, orders, payments, posts, products, settings, shipping, stats, tags, tapin, users};
 use crate::http::middleware::ensure_admin;
 
 pub fn routes(route: &mut Router) {
@@ -43,6 +43,15 @@ pub fn routes(route: &mut Router) {
 
     route.post("/shipping/quote", shipping::quote);
     route.get("/shipping/provinces", shipping::provinces);
+
+    route
+        .get("/tapin/categories", tapin::categories)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
+    route
+        .post("/tapin/products/{product}/sync", tapin::sync_product)
+        .middleware(Authenticate::via::<ApiTokens>())
+        .middleware(ensure_admin);
 
     route.get("/payments/zarinpal/callback", payments::zarinpal_callback);
 

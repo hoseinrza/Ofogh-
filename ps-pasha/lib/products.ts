@@ -20,6 +20,7 @@ export type Product = {
   inStock: boolean;
   stock?: number;
   featured?: boolean;
+  weight?: number;
 };
 
 export type CategorySlug = 'consoles' | 'controllers' | 'audio' | 'games' | 'services';

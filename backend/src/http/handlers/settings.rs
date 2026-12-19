@@ -66,6 +66,13 @@ fn integrations_data(settings: &BTreeMap<String, String>) -> Value {
         "kavenegarApiKey": value_or_env(settings, "kavenegar_api_key", "KAVENEGAR_API_KEY").unwrap_or_default(),
         "kavenegarSender": value_or_env(settings, "kavenegar_sender", "KAVENEGAR_SENDER").unwrap_or_default(),
         "kavenegarTemplate": value_or_env(settings, "kavenegar_template", "KAVENEGAR_TEMPLATE").unwrap_or_default(),
+        "tapinToken": value_or_env(settings, "tapin_token", "TAPIN_TOKEN").unwrap_or_default(),
+        "tapinShopId": value_or_env(settings, "tapin_shop_id", "TAPIN_SHOP_ID").unwrap_or_default(),
+        "tapinFromProvince": value_or_env(settings, "tapin_from_province", "TAPIN_FROM_PROVINCE").unwrap_or_else(|| "1".to_string()),
+        "tapinFromCity": value_or_env(settings, "tapin_from_city", "TAPIN_FROM_CITY").unwrap_or_else(|| "1".to_string()),
+        "tapinBoxId": value_or_env(settings, "tapin_box_id", "TAPIN_BOX_ID").unwrap_or_else(|| "10".to_string()),
+        "tapinKioskId": value_or_env(settings, "tapin_kiosk_id", "TAPIN_KIOSK_ID").unwrap_or_default(),
+        "tapinEmployeeCode": value_or_env(settings, "tapin_employee_code", "TAPIN_EMPLOYEE_CODE").unwrap_or_else(|| "-1".to_string()),
     })
 }
 
@@ -89,6 +96,20 @@ pub struct UpdateIntegrations {
     pub kavenegar_sender: Sometimes<Option<String>>,
     #[validate(max_length(120))]
     pub kavenegar_template: Sometimes<Option<String>>,
+    #[validate(max_length(500))]
+    pub tapin_token: Sometimes<Option<String>>,
+    #[validate(max_length(120))]
+    pub tapin_shop_id: Sometimes<Option<String>>,
+    #[validate(max_length(20))]
+    pub tapin_from_province: Sometimes<Option<String>>,
+    #[validate(max_length(20))]
+    pub tapin_from_city: Sometimes<Option<String>>,
+    #[validate(max_length(20))]
+    pub tapin_box_id: Sometimes<Option<String>>,
+    #[validate(max_length(20))]
+    pub tapin_kiosk_id: Sometimes<Option<String>>,
+    #[validate(max_length(20))]
+    pub tapin_employee_code: Sometimes<Option<String>>,
 }
 
 async fn save_setting(key: &str, value: String) -> laravel::Result<()> {
@@ -130,6 +151,27 @@ pub async fn update_integrations(
     }
     if let Sometimes::Present(value) = input.kavenegar_template {
         save_setting("kavenegar_template", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.tapin_token {
+        save_setting("tapin_token", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.tapin_shop_id {
+        save_setting("tapin_shop_id", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.tapin_from_province {
+        save_setting("tapin_from_province", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.tapin_from_city {
+        save_setting("tapin_from_city", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.tapin_box_id {
+        save_setting("tapin_box_id", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.tapin_kiosk_id {
+        save_setting("tapin_kiosk_id", value.unwrap_or_default().trim().to_string()).await?;
+    }
+    if let Sometimes::Present(value) = input.tapin_employee_code {
+        save_setting("tapin_employee_code", value.unwrap_or_default().trim().to_string()).await?;
     }
 
     let settings = load_settings().await?;

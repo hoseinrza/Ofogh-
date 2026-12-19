@@ -134,7 +134,7 @@ pub async fn store(
     } else {
         // Tapin shipping quote (optional).
         if shipping != 0 {
-            if let Some(cfg) = tapin::TapinConfig::from_env() {
+            if let Some(cfg) = tapin::TapinConfig::load().await? {
                 if let (Some(prov), Some(city)) = (input.province_code, input.city_code) {
                     let weight = input
                         .package_weight
@@ -193,9 +193,9 @@ pub async fn store(
             json!({
                 "count": line.quantity,
                 "discount": 0,
-                "price": line.product.price,
+                "price": line.product.price * 10,
                 "title": line.product.name,
-                "weight": 500,
+                "weight": line.product.weight.unwrap_or(500),
             })
         })
         .collect();
@@ -218,7 +218,7 @@ pub async fn store(
     let mut tracking_code = format!("TRK-{}", laravel::str::random(8).to_uppercase());
     let mut payment_url: Option<String> = None;
 
-    if let Some(cfg) = tapin::TapinConfig::from_env() {
+    if let Some(cfg) = tapin::TapinConfig::load().await? {
         if let (Some(prov), Some(city)) = (tapin_province_code, tapin_city_code) {
             if let Some(pc) = tapin_postal_code.as_deref() {
                 let (first, last) = split_name(&tapin_customer_name);

@@ -26,6 +26,7 @@ export function toProduct(item: ApiProduct): Product {
     inStock: item.stock > 0,
     stock: item.stock,
     featured: item.isFeatured,
+    weight: item.weight ?? 500,
   };
 }
 

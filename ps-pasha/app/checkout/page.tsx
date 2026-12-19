@@ -259,6 +259,16 @@ export default function CheckoutPage() {
         to_city: Number(form.cityCode),
         weight: packageWeight,
         price: subtotal,
+        customer_name: form.name.trim(),
+        mobile: normalizePhone(form.phone),
+        address: form.address.trim(),
+        postal_code: form.postalCode.trim(),
+        items: items.map(({ line, product }) => ({
+          title: product.name,
+          price: product.price,
+          weight: product.weight ?? 500,
+          count: line.qty,
+        })),
       },
     })
       .then((result) => {
@@ -276,7 +286,7 @@ export default function CheckoutPage() {
     return () => {
       active = false;
     };
-  }, [form.provinceCode, form.cityCode, packageWeight, subtotal, items.length]);
+  }, [form.provinceCode, form.cityCode, packageWeight, subtotal, items.length, step]);
 
   function setField(key: FieldKey, value: string) {
     setForm((current) => ({ ...current, [key]: value }));

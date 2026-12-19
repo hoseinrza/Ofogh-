@@ -31,6 +31,12 @@ pub struct Product {
     pub gallery: serde_json::Value,
     #[default]
     pub tags: serde_json::Value,
+    #[default]
+    pub weight: Option<i64>,
+    #[default]
+    pub tapin_category_id: Option<String>,
+    #[default]
+    pub tapin_product_id: Option<i64>,
     pub specs: serde_json::Value,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

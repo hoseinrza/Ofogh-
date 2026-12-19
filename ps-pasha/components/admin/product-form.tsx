@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { imageSrc } from '@/lib/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ArrowRight, ImageIcon, ImagePlus, Save, Star, Trash2 } from 'lucide-react';
-import { api, ApiError, type ApiCategory, type ApiProduct, type ApiTag } from '@/lib/api';
+import { ArrowRight, ImageIcon, ImagePlus, Save, Star, Trash2, Truck } from 'lucide-react';
+import { api, ApiError, type ApiCategory, type ApiProduct, type ApiTag, type ApiTapinCategory } from '@/lib/api';
 import { Alert, LoadingCard, PageHeader } from '@/components/admin/ui';
 
 type Draft = {
@@ -20,6 +20,8 @@ type Draft = {
   gallery: string[];
   description: string;
   isFeatured: boolean;
+  weight: string;
+  tapinCategoryId: string;
 };
 
 export default function ProductForm({ productId }: { productId: number | null }) {
@@ -31,6 +33,9 @@ export default function ProductForm({ productId }: { productId: number | null })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [tapinCategories, setTapinCategories] = useState<ApiTapinCategory[]>([]);
+  const [tapinProductId, setTapinProductId] = useState<number | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -40,6 +45,13 @@ export default function ProductForm({ productId }: { productId: number | null })
           api<{ data: ApiCategory[] }>('/api/categories'),
           api<{ data: ApiTag[] }>('/api/tags'),
         ]);
+        api<{ data: ApiTapinCategory[] }>('/api/tapin/categories')
+          .then((res) => {
+            if (active) setTapinCategories(Array.isArray(res.data) ? res.data : []);
+          })
+          .catch(() => {
+            if (active) setTapinCategories([]);
+          });
         if (!active) return;
         setCategories(cats.data);
         setTags(tagsRes.data);
@@ -59,7 +71,10 @@ export default function ProductForm({ productId }: { productId: number | null })
             gallery: (product.images ?? []).filter((img) => Boolean(img) && img !== product.image),
             description: product.description ?? '',
             isFeatured: product.isFeatured,
+            weight: String(product.weight ?? 500),
+            tapinCategoryId: product.tapinCategoryId ?? '',
           });
+          setTapinProductId(product.tapinProductId ?? null);
         } else {
           setDraft({
             name: '',
@@ -73,7 +88,10 @@ export default function ProductForm({ productId }: { productId: number | null })
             gallery: [],
             description: '',
             isFeatured: false,
+            weight: '500',
+            tapinCategoryId: '',
           });
+          setTapinProductId(null);
         }
       } catch {
         if (active) setError('بارگذاری اطلاعات محصول انجام نشد.');
@@ -114,25 +132,53 @@ export default function ProductForm({ productId }: { productId: number | null })
     });
   }
 
+  function buildPayload(current: Draft) {
+    const weight = Number(current.weight);
+    return {
+      name: current.name,
+      slug: current.slug,
+      category_id: current.categoryId,
+      tags: current.tagIds,
+      price: Number(current.price),
+      old_price: current.oldPrice ? Number(current.oldPrice) : null,
+      stock: Number(current.stock),
+      image: current.image,
+      gallery: current.gallery,
+      description: current.description,
+      is_featured: current.isFeatured,
+      weight: Number.isFinite(weight) && weight >= 50 ? Math.round(weight) : 500,
+      tapin_category_id: current.tapinCategoryId.trim() || null,
+    };
+  }
+
+  async function syncToTapin() {
+    if (!draft || !productId) return;
+    setSyncing(true);
+    setError('');
+    setMessage('');
+    try {
+      await api(`/api/products/${productId}`, { method: 'PATCH', json: buildPayload(draft) });
+      const res = await api<{ data?: { productId?: number; tapinProductId?: number | null } }>(
+        `/api/products/${productId}/tapin-sync`,
+        { method: 'POST' },
+      );
+      const id = res.data?.tapinProductId ?? res.data?.productId ?? null;
+      if (typeof id === 'number') setTapinProductId(id);
+      setMessage('محصول با تاپین همگام شد.');
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : 'ارسال محصول به تاپین انجام نشد.');
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (!draft) return;
     setBusy(true);
     setError('');
     setMessage('');
-    const payload = {
-      name: draft.name,
-      slug: draft.slug,
-      category_id: draft.categoryId,
-      tags: draft.tagIds,
-      price: Number(draft.price),
-      old_price: draft.oldPrice ? Number(draft.oldPrice) : null,
-      stock: Number(draft.stock),
-      image: draft.image,
-      gallery: draft.gallery,
-      description: draft.description,
-      is_featured: draft.isFeatured,
-    };
+    const payload = buildPayload(draft);
     try {
       if (productId) {
         await api(`/api/products/${productId}`, { method: 'PATCH', json: payload });
@@ -428,6 +474,86 @@ export default function ProductForm({ productId }: { productId: number | null })
                   />
                 </label>
               </div>
+            </div>
+          </section>
+
+          <section className="a-card p-5">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                <Truck className="size-4" />
+              </span>
+              <div>
+                <h2 className="text-sm font-black">ارسال با تاپین</h2>
+                <p className="mt-0.5 text-[11px] text-zinc-500">وزن و دسته‌بندی مورد نیاز پست</p>
+              </div>
+            </div>
+
+            <div className="space-y-3.5">
+              <label className="block">
+                <span className="a-label">وزن محصول (گرم)</span>
+                <input
+                  value={draft.weight}
+                  onChange={(e) => setDraft({ ...draft, weight: e.target.value })}
+                  type="number"
+                  min={50}
+                  max={30000}
+                  dir="ltr"
+                  required
+                  className="a-input"
+                />
+                <span className="mt-1 block text-[10px] text-zinc-500">
+                  وزن کالا با بسته‌بندی، بین ۵۰ تا ۳۰۰۰۰ گرم. در استعلام هزینه ارسال تاپین استفاده می‌شود.
+                </span>
+              </label>
+
+              <label className="block">
+                <span className="a-label">دسته‌بندی محصول در تاپین</span>
+                <input
+                  value={draft.tapinCategoryId}
+                  onChange={(e) => setDraft({ ...draft, tapinCategoryId: e.target.value })}
+                  list="tapin-category-list"
+                  dir="ltr"
+                  placeholder="شناسه گروه محصول (UUID)"
+                  className="a-input"
+                />
+                <datalist id="tapin-category-list">
+                  {tapinCategories.map((item) => (
+                    <option key={item.categoryId} value={item.categoryId}>
+                      {item.title}
+                    </option>
+                  ))}
+                </datalist>
+                <span className="mt-1 block text-[10px] text-zinc-500">
+                  {tapinCategories.length > 0
+                    ? 'از فهرست دسته‌های تاپین انتخاب کنید.'
+                    : 'برای دریافت فهرست دسته‌ها، توکن تاپین را در بخش تنظیمات وارد کنید؛ یا شناسه را دستی وارد کنید.'}
+                </span>
+              </label>
+
+              <div className="rounded-xl border border-line bg-surface/40 px-3.5 py-3 text-[11px]">
+                {tapinProductId ? (
+                  <span className="font-bold text-emerald-600">
+                    شناسه محصول در تاپین: <span dir="ltr">{tapinProductId}</span>
+                  </span>
+                ) : (
+                  <span className="text-zinc-500">هنوز به تاپین ارسال نشده است.</span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={syncToTapin}
+                disabled={!productId || syncing || busy || !draft.tapinCategoryId.trim()}
+                className="a-btn a-btn-ghost w-full disabled:opacity-50"
+              >
+                <Truck className="size-4" />
+                {syncing ? 'در حال ارسال به تاپین...' : tapinProductId ? 'به‌روزرسانی در تاپین' : 'ذخیره و ارسال به تاپین'}
+              </button>
+              {!productId && (
+                <span className="block text-[10px] text-zinc-500">
+                  پس از انتشار محصول، می‌توانید آن را به تاپین ارسال کنید.
+                </span>
+              )}
             </div>
           </section>
 

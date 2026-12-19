@@ -13,5 +13,6 @@ pub mod settings;
 pub mod shipping;
 pub mod stats;
 pub mod tags;
+pub mod tapin;
 pub mod users;
 pub mod welcome;

@@ -33,6 +33,9 @@ export type ApiProduct = {
   specs?: { label: string; value: string }[];
   totalSales?: number;
   createdAt?: string | null;
+  weight?: number;
+  tapinCategoryId?: string | null;
+  tapinProductId?: number | null;
 };
 
 export type ApiCategory = {
@@ -69,6 +72,19 @@ export type ApiIntegrations = {
   kavenegarApiKey: string;
   kavenegarSender: string;
   kavenegarTemplate: string;
+  tapinToken: string;
+  tapinShopId: string;
+  tapinFromProvince: string;
+  tapinFromCity: string;
+  tapinBoxId: string;
+  tapinKioskId: string;
+  tapinEmployeeCode: string;
+};
+
+export type ApiTapinCategory = {
+  categoryId: string;
+  title: string;
+  parentCategoryId: string | null;
 };
 
 export type ApiComment = {

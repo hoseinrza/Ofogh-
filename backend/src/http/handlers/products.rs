@@ -121,6 +121,9 @@ pub struct StoreProduct {
     #[validate(max_length(2000))]
     pub description: Option<String>,
     pub tags: Option<Vec<i64>>,
+    pub weight: Option<i64>,
+    #[validate(max_length(80))]
+    pub tapin_category_id: Option<String>,
 }
 
 pub async fn store(Valid(input): Valid<StoreProduct>) -> laravel::Result<Created<Value>> {
@@ -160,6 +163,14 @@ pub async fn store(Valid(input): Valid<StoreProduct>) -> laravel::Result<Created
         gallery: json!(input.gallery.clone().unwrap_or_default()),
         specs: json!({}),
         tags: json!(input.tags.clone().unwrap_or_default()),
+        weight: Some(input.weight.unwrap_or(500).max(50)),
+        tapin_category_id: input
+            .tapin_category_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string),
+        tapin_product_id: None,
     })
     .await?;
 
@@ -188,6 +199,9 @@ pub struct UpdateProduct {
     #[validate(max_length(2000))]
     pub description: Option<String>,
     pub tags: Option<Vec<i64>>,
+    pub weight: Option<i64>,
+    #[validate(max_length(80))]
+    pub tapin_category_id: Option<String>,
 }
 
 pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) -> laravel::Result<Json<Value>> {
@@ -217,6 +231,22 @@ pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) ->
         .tags
         .map(|ids| json!(ids))
         .unwrap_or_else(|| product.tags.clone());
+    let weight = input
+        .weight
+        .map(|weight| weight.max(50))
+        .or(product.weight)
+        .unwrap_or(500);
+    let tapin_category_id = match input.tapin_category_id {
+        Some(value) => {
+            let trimmed = value.trim().to_string();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed)
+            }
+        }
+        None => product.tapin_category_id.clone(),
+    };
 
     let category = Category::find(category_id).await?;
 
@@ -249,6 +279,8 @@ pub async fn update(mut product: Product, Valid(input): Valid<UpdateProduct>) ->
         gallery: gallery.clone(),
         description: description.clone(),
         tags: tags.clone(),
+        weight: Some(weight),
+        tapin_category_id: tapin_category_id.clone(),
     })
     .await?;
 
@@ -289,6 +321,9 @@ pub fn product_json(product: &Product, category: Option<&Category>) -> Value {
         "description": product.description,
         "specs": product.specs,
         "tags": product.tags,
+        "weight": product.weight.unwrap_or(500),
+        "tapinCategoryId": product.tapin_category_id,
+        "tapinProductId": product.tapin_product_id,
     })
 }
 
@@ -313,6 +348,7 @@ pub fn product_card_json(product: &Product, category: Option<&Category>) -> Valu
         "createdAt": product.published_at,
         "isFeatured": product.is_featured,
         "image": product.image,
+        "weight": product.weight.unwrap_or(500),
     })
 }
 
