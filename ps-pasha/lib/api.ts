@@ -29,7 +29,7 @@ export type ApiProduct = {
   tags?: number[];
   image: string;
   images?: string[];
-  description: string;
+  description?: string;
   specs?: { label: string; value: string }[];
   totalSales?: number;
   createdAt?: string | null;

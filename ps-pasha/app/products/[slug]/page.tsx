@@ -129,9 +129,11 @@ export default async function ProductPage({ params }: Props) {
               ) : null}
             </div>
 
-            <p className="mt-3 line-clamp-3 text-[13px] leading-7 text-zinc-400 sm:mt-4 sm:text-sm sm:leading-8">
-              {product.summary}
-            </p>
+            {product.summary && (
+              <p className="mt-3 line-clamp-3 text-[13px] leading-7 text-zinc-400 sm:mt-4 sm:text-sm sm:leading-8">
+                {product.summary}
+              </p>
+            )}
 
             <div className="mt-5">
               <ProductBuyBox />

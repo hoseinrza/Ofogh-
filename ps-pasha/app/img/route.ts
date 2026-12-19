@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 
-const ALLOWED_HOSTS = new Set(['shop.pspasha.ir', 'pspasha.ir', 'www.pspasha.ir']);
+const ALLOWED_HOSTS = new Set(['shop.pspasha.ir', 'pspasha.ir', 'www.pspasha.ir', 'pspro.ir', 'www.pspro.ir']);
 
 export async function GET(request: NextRequest) {
   const source = request.nextUrl.searchParams.get('src');

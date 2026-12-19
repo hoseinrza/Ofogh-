@@ -16,6 +16,7 @@ pub struct ProductFilters {
     in_stock: Option<bool>,
     sort: Option<String>,
     featured: Option<bool>,
+    compact: Option<bool>,
 }
 
 pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Json<Value>> {
@@ -57,10 +58,18 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Jso
 
     let products = query.get().await?;
     let categories = categories_by_id().await?;
+    let compact = filters.compact.unwrap_or(false);
 
     let data: Vec<Value> = products
         .iter()
-        .map(|product| product_json(product, categories.get(&product.category_id)))
+        .map(|product| {
+            let category = categories.get(&product.category_id);
+            if compact {
+                product_card_json(product, category)
+            } else {
+                product_json(product, category)
+            }
+        })
         .collect();
 
     Ok(Json(json!({
@@ -280,6 +289,30 @@ pub fn product_json(product: &Product, category: Option<&Category>) -> Value {
         "description": product.description,
         "specs": product.specs,
         "tags": product.tags,
+    })
+}
+
+/// Lightweight product payload for listings, carts and pickers.
+pub fn product_card_json(product: &Product, category: Option<&Category>) -> Value {
+    json!({
+        "id": product.id,
+        "name": product.name,
+        "slug": product.slug,
+        "brand": product.brand,
+        "sku": product.sku,
+        "category": category.map(|category| category.slug.clone()).unwrap_or_default(),
+        "categoryName": category.map(|category| category.name.clone()).unwrap_or_default(),
+        "categoryId": product.category_id,
+        "price": product.price,
+        "oldPrice": product.old_price,
+        "rating": product.rating,
+        "reviewsCount": product.reviews_count,
+        "stock": product.stock,
+        "inStock": product.stock > 0,
+        "totalSales": product.total_sales,
+        "createdAt": product.published_at,
+        "isFeatured": product.is_featured,
+        "image": product.image,
     })
 }
 

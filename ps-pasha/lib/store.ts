@@ -3,6 +3,7 @@ import type { CategorySlug, Product } from './products';
 
 export function toProduct(item: ApiProduct): Product {
   const specs = Array.isArray(item.specs) ? item.specs : [];
+  const description = item.description ?? '';
 
   return {
     slug: item.slug,
@@ -19,8 +20,8 @@ export function toProduct(item: ApiProduct): Product {
     sku: item.sku ?? undefined,
     createdAt: item.createdAt ?? null,
     totalSales: item.totalSales ?? 0,
-    summary: item.description.split('.')[0] ?? item.description,
-    description: item.description,
+    summary: description.split('.')[0] ?? description,
+    description,
     specs,
     inStock: item.stock > 0,
     stock: item.stock,
@@ -30,7 +31,7 @@ export function toProduct(item: ApiProduct): Product {
 
 export async function getCatalog(): Promise<Product[]> {
   try {
-    const response = await fetch(`${API_URL}/api/products`, { cache: 'no-store' });
+    const response = await fetch(`${API_URL}/api/products?compact=1`, { cache: 'no-store' });
     if (!response.ok) return [];
 
     const data = (await response.json()) as { data?: ApiProduct[] };
@@ -41,6 +42,13 @@ export async function getCatalog(): Promise<Product[]> {
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const catalog = await getCatalog();
-  return catalog.find((product) => product.slug === slug) ?? null;
+  try {
+    const response = await fetch(`${API_URL}/api/products/${encodeURIComponent(slug)}`, { cache: 'no-store' });
+    if (!response.ok) return null;
+
+    const data = (await response.json()) as { data?: ApiProduct };
+    return data.data ? toProduct(data.data) : null;
+  } catch {
+    return null;
+  }
 }

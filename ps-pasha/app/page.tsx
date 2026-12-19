@@ -18,7 +18,7 @@ import ProductCarousel from '@/components/product-carousel';
 import HeroBanners from '@/components/hero-banners';
 import DealsTimer from '@/components/deals-timer';
 import { categoryIcon } from '@/components/category-icons';
-import { categoryIds, getCategories } from '@/lib/catalog';
+import { getCategories } from '@/lib/catalog';
 import { getCatalog } from '@/lib/store';
 import { fa } from '@/lib/format';
 import { imageSrc } from '@/lib/image';
@@ -142,129 +142,114 @@ export default async function HomePage() {
         </div>
       </Block>
 
-      {/* Categories: one brand feature card and clean subcategory hub cards. */}
+      {/* Categories: balanced hub of root categories with their top subcategories. */}
       <Block>
-        <BlockHead title={homeSections.categories.title} href="/products" linkLabel="همه محصولات" />
+        <BlockHead
+          title={homeSections.categories.title}
+          sub='کنسول، بازی، لوازم جانبی و تجهیزات گیمینگ را از دسته‌بندی مورد نظرتان پیدا کنید.'
+          href='/products'
+          linkLabel='همه محصولات'
+        />
 
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-[1.65fr_1fr] lg:grid-rows-2">
+        <div className='grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3'>
           {categoryTiles.map((category, index) => {
             const Icon = categoryIcon(category.icon);
-            const ids = categoryIds(tree, category.slug);
-            const cover =
-              category.image ??
-              catalog.find((product) => ids.includes(product.categoryId ?? -1) && product.image)?.image;
-            const href = `/products?cat=${encodeURIComponent(category.slug)}`;
+            const href = '/products?cat=' + encodeURIComponent(category.slug);
             const children = category.children
               .filter((child) => child.total > 0)
               .sort((a, b) => b.total - a.total)
               .slice(0, 3);
-
-            if (index === 0) {
-              return (
-                <article
-                  key={category.slug}
-                  className="group relative col-span-2 flex items-center gap-3.5 overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#c5161c_0%,#9c1116_55%,#6f0b0f_100%)] p-4 text-white shadow-[0_22px_40px_-30px_rgba(197,22,28,0.95)] lg:col-span-1 lg:row-span-2 lg:min-h-[300px] lg:gap-5 lg:p-7"
-                >
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(255,255,255,0.18),transparent_55%)]"
-                  />
-                  <Icon
-                    aria-hidden
-                    className="pointer-events-none absolute -bottom-6 -left-5 size-36 text-white/[0.07]"
-                  />
-
-                  <div className="relative size-28 shrink-0 self-center sm:size-36 lg:size-64 xl:size-72">
-                    {cover ? (
-                      <Image
-                        src={imageSrc(cover)}
-                        alt={category.name}
-                        fill
-                        unoptimized
-                        loading="eager"
-                        sizes="(min-width: 1280px) 288px, (min-width: 1024px) 256px, 144px"
-                        className="object-contain drop-shadow-[0_20px_28px_rgba(0,0,0,0.38)] transition duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <span className="grid h-full place-items-center text-white/40">
-                        <Icon className="size-12" />
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="relative flex min-w-0 flex-1 flex-col gap-1.5 lg:gap-2.5">
-                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold backdrop-blur lg:px-3 lg:text-[11px]">
-                      <Icon className="size-3.5" />
-                      {fa(category.total)} محصول
-                    </span>
-                    <h3 className="text-base font-black leading-6 sm:text-lg lg:text-2xl lg:leading-9">
-                      <Link href={href} className="after:absolute after:inset-0 after:content-['']">
-                        {category.name}
-                      </Link>
-                    </h3>
-                    {children.length > 0 && (
-                      <div className="relative z-10 flex flex-wrap gap-1.5 lg:gap-2">
-                        {children.map((child) => (
-                          <Link
-                            key={child.slug}
-                            href={`/products?cat=${encodeURIComponent(child.slug)}`}
-                            className="rounded-lg bg-black/20 px-2 py-1 text-[10px] font-bold text-white/90 transition hover:bg-white hover:text-brand lg:rounded-xl lg:px-2.5 lg:py-1.5 lg:text-[11px]"
-                          >
-                            {child.name}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                    <span className="mt-auto inline-flex w-fit items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-[11px] font-black text-brand shadow-[0_12px_24px_-16px_rgba(0,0,0,0.7)] transition group-hover:bg-white/90 lg:mt-2 lg:px-5 lg:py-2.5 lg:text-xs">
-                      مشاهده و خرید
-                      <ChevronLeft className="size-3.5 transition group-hover:-translate-x-1" />
-                    </span>
-                  </div>
-                </article>
-              );
-            }
+            const featured = index === 0;
 
             return (
               <article
                 key={category.slug}
-                className="group relative col-span-1 flex flex-col gap-2 rounded-2xl border border-line bg-surface/50 p-3 transition hover:border-brand/35 hover:bg-panel hover:shadow-[0_18px_36px_-28px_rgba(197,22,28,0.5)] sm:p-4 lg:flex-row lg:items-center lg:gap-4 lg:p-5"
+                className={
+                  featured
+                    ? 'group relative flex flex-col overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#c5161c_0%,#9c1116_55%,#6f0b0f_100%)] p-3.5 text-white shadow-[0_22px_40px_-30px_rgba(197,22,28,0.95)] sm:p-4 lg:p-5'
+                    : 'group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface/50 p-3.5 transition hover:-translate-y-0.5 hover:border-brand/30 hover:bg-panel hover:shadow-[0_18px_36px_-28px_rgba(197,22,28,0.5)] sm:p-4 lg:p-5'
+                }
               >
-                <div className="flex items-start justify-between gap-2 lg:flex-col lg:items-center lg:gap-2">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand transition group-hover:bg-brand group-hover:text-white lg:size-14 lg:rounded-2xl">
-                    <Icon className="size-5 lg:size-7" />
+                {featured ? (
+                  <>
+                    <span
+                      aria-hidden
+                      className='pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,rgba(255,255,255,0.2),transparent_55%)]'
+                    />
+                    <Icon
+                      aria-hidden
+                      className='pointer-events-none absolute -bottom-5 -left-4 size-28 text-white/[0.08] transition duration-500 group-hover:scale-110 lg:size-36'
+                    />
+                  </>
+                ) : (
+                  <>
+                    <span
+                      aria-hidden
+                      className='pointer-events-none absolute -left-10 -top-10 size-36 rounded-full bg-brand/[0.05] blur-2xl transition group-hover:bg-brand/10'
+                    />
+                    <Icon
+                      aria-hidden
+                      className='pointer-events-none absolute -bottom-5 -left-4 size-28 text-ink/[0.035] transition duration-500 group-hover:scale-110 lg:size-32'
+                    />
+                  </>
+                )}
+
+                <div className='relative flex items-start justify-between gap-2'>
+                  <span
+                    className={
+                      featured
+                        ? 'grid size-10 shrink-0 place-items-center rounded-xl bg-white/15 text-white backdrop-blur lg:size-12 lg:rounded-2xl'
+                        : 'grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand transition group-hover:bg-brand group-hover:text-white lg:size-12 lg:rounded-2xl'
+                    }
+                  >
+                    <Icon className='size-5 lg:size-6' />
                   </span>
-                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[10px] font-bold text-zinc-500">
+                  <span
+                    className={
+                      featured
+                        ? 'rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur'
+                        : 'rounded-full border border-line bg-panel px-2.5 py-1 text-[10px] font-bold text-zinc-500'
+                    }
+                  >
                     {fa(category.total)} محصول
                   </span>
                 </div>
 
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <h3 className="text-[13px] font-black leading-6 sm:text-[15px] lg:text-lg">
-                    <Link href={href} className="after:absolute after:inset-0 after:content-['']">
-                      {category.name}
-                    </Link>
-                  </h3>
+                <h3 className='relative mt-3 text-[14px] font-black leading-6 lg:text-lg'>
+                  <Link href={href} className="after:absolute after:inset-0 after:content-['']">
+                    {category.name}
+                  </Link>
+                </h3>
 
-                  {children.length > 0 && (
-                    <ul className="relative z-10 hidden flex-wrap gap-1.5 sm:flex">
-                      {children.map((child) => (
-                        <li key={child.slug}>
-                          <Link
-                            href={`/products?cat=${encodeURIComponent(child.slug)}`}
-                            className="inline-flex rounded-lg border border-line bg-panel px-2 py-1 text-[10px] font-bold text-zinc-500 transition hover:border-brand hover:text-brand"
-                          >
-                            {child.name}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                {children.length > 0 && (
+                  <div className='relative z-10 mt-2 flex flex-wrap gap-1.5'>
+                    {children.map((child, childIndex) => (
+                      <Link
+                        key={child.slug}
+                        href={'/products?cat=' + encodeURIComponent(child.slug)}
+                        className={
+                          (featured
+                            ? 'rounded-lg bg-black/20 px-2 py-1 text-[10px] font-bold text-white/90 transition hover:bg-white hover:text-brand'
+                            : 'rounded-lg border border-line bg-panel px-2 py-1 text-[10px] font-bold text-zinc-500 transition hover:border-brand hover:text-brand') +
+                          (childIndex === 2 ? ' hidden sm:inline-flex' : '')
+                        }
+                      >
+                        {child.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
 
-                  <span className="mt-auto inline-flex items-center gap-1 pt-1 text-[11px] font-bold text-brand lg:text-xs">
-                    مشاهده محصولات
-                    <ChevronLeft className="size-3.5 transition group-hover:-translate-x-1" />
-                  </span>
-                </div>
+                <span
+                  className={
+                    featured
+                      ? 'relative mt-auto inline-flex items-center gap-1 pt-3 text-[11.5px] font-black text-white'
+                      : 'relative mt-auto inline-flex items-center gap-1 pt-3 text-[11.5px] font-bold text-brand'
+                  }
+                >
+                  مشاهده محصولات
+                  <ChevronLeft className='size-3.5 transition group-hover:-translate-x-1' />
+                </span>
               </article>
             );
           })}

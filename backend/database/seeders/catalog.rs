@@ -113,6 +113,7 @@ pub async fn catalog() -> laravel::Result<()> {
             image: item.image.clone(),
             gallery,
             specs: if item.specs.is_null() { json!([]) } else { item.specs.clone() },
+            tags: json!([]),
         })
         .await?;
     }

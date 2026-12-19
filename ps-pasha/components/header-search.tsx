@@ -35,7 +35,7 @@ export default function HeaderSearch({
         type="search"
         placeholder="جستجوی کنسول، بازی یا لوازم جانبی…"
         aria-label="جستجوی محصول"
-        className="h-11 w-full rounded-2xl border border-line bg-surface/70 pr-4 pl-14 text-[12.5px] font-semibold text-ink outline-none transition placeholder:text-zinc-600 hover:border-brand/30 focus:border-brand/50 focus:bg-panel focus:ring-4 focus:ring-brand/10 [&::-webkit-search-cancel-button]:hidden"
+        className="h-12 w-full rounded-2xl border border-transparent bg-surface/80 pr-4 pl-14 text-[12.5px] font-semibold text-ink outline-none transition placeholder:text-zinc-600 hover:border-brand/25 focus:border-brand/45 focus:bg-panel focus:ring-4 focus:ring-brand/10 [&::-webkit-search-cancel-button]:hidden"
       />
 
       {value && (

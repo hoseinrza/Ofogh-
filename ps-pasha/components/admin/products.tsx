@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { imageSrc } from '@/lib/image';
 import { useCallback, useEffect, useState } from 'react';
 import { Boxes, ChevronLeft, ChevronRight, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { api, ApiError, type ApiProduct } from '@/lib/api';
@@ -60,7 +61,7 @@ export default function AdminProducts() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const productList = await api<{ data: ApiProduct[] }>('/api/products');
+      const productList = await api<{ data: ApiProduct[] }>('/api/products?compact=1');
       setProducts(productList.data);
       setError('');
     } catch {
@@ -150,7 +151,7 @@ export default function AdminProducts() {
                 <div className="flex items-start gap-3">
                   <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface/60">
                     {product.image ? (
-                      <img src={product.image} alt="" className="size-full object-cover" loading="lazy" />
+                      <img src={imageSrc(product.image)} alt="" className="size-full object-cover" loading="lazy" />
                     ) : (
                       <Boxes className="size-6 text-zinc-500" />
                     )}
@@ -222,7 +223,7 @@ export default function AdminProducts() {
                         <div className="flex items-center gap-3">
                           <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface/60">
                             {product.image ? (
-                              <img src={product.image} alt="" className="size-full object-cover" loading="lazy" />
+                              <img src={imageSrc(product.image)} alt="" className="size-full object-cover" loading="lazy" />
                             ) : (
                               <Boxes className="size-5 text-zinc-500" />
                             )}

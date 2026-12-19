@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, Clock, Flame, Home, LayoutGrid, Phone, Search, ShoppingBag, Truck, X } from 'lucide-react';
+import { ArrowRight, Clock, Flame, Home, Phone, Search, ShoppingBag, Truck, X } from 'lucide-react';
 import Logo from './logo';
 import { useCart } from './cart-provider';
 import ThemeToggle from './theme-toggle';
@@ -23,8 +23,8 @@ const quickLinks = [
   { href: '/contact', label: 'تماس با ما' },
 ];
 
-const linkClass = (active: boolean) =>
-  `flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[12.5px] font-bold transition ${
+const navLink = (active: boolean) =>
+  `shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold transition ${
     active ? 'bg-brand/10 text-brand' : 'text-zinc-400 hover:bg-panel hover:text-ink'
   }`;
 
@@ -36,7 +36,8 @@ export default function Header({ categories }: { categories: Category[] }) {
   const [scrolled, setScrolled] = useState(false);
   const shopActive = pathname.startsWith('/products');
   const isProductPage = pathname.startsWith('/products/');
-  const links = categories.slice(0, 3);
+  const primaryLinks = categories.slice(0, 4);
+  const extraLinks = categories.slice(4, 6);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 6);
@@ -75,7 +76,7 @@ export default function Header({ categories }: { categories: Category[] }) {
             </a>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             {quickLinks.map((item) => (
               <Link
                 key={item.href}
@@ -123,21 +124,29 @@ export default function Header({ categories }: { categories: Category[] }) {
               onClick={() => setSearchOpen((value) => !value)}
               aria-label={searchOpen ? 'بستن جستجو' : 'جستجو'}
               aria-expanded={searchOpen}
-              className="grid size-10 place-items-center rounded-xl border border-line bg-panel text-zinc-400 transition hover:border-brand/50 hover:text-brand"
+              className={`grid size-10 place-items-center rounded-xl border transition ${
+                searchOpen
+                  ? 'border-brand/50 bg-brand/10 text-brand'
+                  : 'border-line bg-panel text-zinc-400 hover:border-brand/50 hover:text-brand'
+              }`}
             >
               {searchOpen ? <X className="size-5" /> : <Search className="size-5" />}
             </button>
           </div>
 
-          {/* Desktop row. */}
-          <div className="container-page hidden h-[4.5rem] items-center gap-3.5 lg:flex">
+          {/* Desktop row: logo on the right, centered search, actions on the left. */}
+          <div className="container-page hidden h-[4.75rem] items-center gap-4 lg:flex">
             <Link href="/" className="flex shrink-0 items-center" aria-label="پی‌اس پاشا">
               <Logo />
             </Link>
 
-            <HeaderSearch className="mx-4 min-w-0 flex-1 max-w-xl" />
+            <div className="flex min-w-0 flex-1 justify-center px-2">
+              <div className="w-full max-w-2xl">
+                <HeaderSearch />
+              </div>
+            </div>
 
-            <div className="mr-auto flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Link
                 href="/products"
                 className="btn btn-primary inline-flex items-center gap-2 !rounded-xl !px-4 !py-2.5 text-[12.5px] shadow-[0_12px_26px_-14px_rgba(197,22,28,0.95)]"
@@ -145,6 +154,8 @@ export default function Header({ categories }: { categories: Category[] }) {
                 <ShoppingBag className="size-4" />
                 خرید کنسول
               </Link>
+
+              <span className="mx-0.5 h-7 w-px bg-line" aria-hidden />
 
               <ThemeToggle />
 
@@ -173,24 +184,24 @@ export default function Header({ categories }: { categories: Category[] }) {
         </header>
 
         {/* Desktop category nav strip. */}
-        <nav aria-label="منوی اصلی" className="hidden border-t border-line/80 bg-surface/50 lg:block">
-          <div className="container-page flex h-11 items-center gap-1">
-            <Link href="/" className={linkClass(pathname === '/')}>
+        <nav aria-label="منوی اصلی" className="hidden border-t border-line/80 bg-surface/40 lg:block">
+          <div className="container-page relative flex h-12 items-center gap-1">
+            <Link href="/" className={`flex ${navLink(pathname === '/')}`}>
               <Home className="size-3.5" />
               خانه
             </Link>
 
-            <span className="mx-1 h-4 w-px shrink-0 bg-line" />
+            <span className="mx-1 h-4 w-px shrink-0 bg-line" aria-hidden />
 
             <MegaMenu categories={categories} active={shopActive} />
 
-            {links.map((category) => {
+            {primaryLinks.map((category) => {
               const Icon = categoryIcon(category.icon);
               return (
                 <Link
                   key={category.slug}
                   href={`/products?cat=${encodeURIComponent(category.slug)}`}
-                  className={linkClass(false)}
+                  className={`flex ${navLink(false)}`}
                 >
                   <Icon className="size-3.5 text-brand/70" />
                   {category.name}
@@ -198,7 +209,21 @@ export default function Header({ categories }: { categories: Category[] }) {
               );
             })}
 
-            <Link href="/blog" className={linkClass(pathname.startsWith('/blog'))}>
+            {extraLinks.map((category) => {
+              const Icon = categoryIcon(category.icon);
+              return (
+                <Link
+                  key={category.slug}
+                  href={`/products?cat=${encodeURIComponent(category.slug)}`}
+                  className={`hidden xl:flex ${navLink(false)}`}
+                >
+                  <Icon className="size-3.5 text-brand/70" />
+                  {category.name}
+                </Link>
+              );
+            })}
+
+            <Link href="/blog" className={`flex ${navLink(pathname.startsWith('/blog'))}`}>
               وبلاگ
             </Link>
 
@@ -206,7 +231,7 @@ export default function Header({ categories }: { categories: Category[] }) {
 
             <Link
               href="/#deals"
-              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[linear-gradient(90deg,#a5131a,#d92a30)] px-3 py-1.5 text-[11.5px] font-bold text-white shadow-[0_8px_18px_-10px_rgba(197,22,28,0.95)] transition hover:brightness-110"
+              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[linear-gradient(90deg,#a5131a,#d92a30)] px-3 py-2 text-[11.5px] font-bold text-white shadow-[0_8px_18px_-10px_rgba(197,22,28,0.95)] transition hover:brightness-110"
             >
               <Flame className="size-3.5" />
               پیشنهادهای ویژه

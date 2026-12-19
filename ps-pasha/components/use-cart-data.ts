@@ -32,7 +32,7 @@ export function useCartData() {
     let active = true;
 
     Promise.all([
-      api<{ data: ApiProduct[] }>('/api/products'),
+      api<{ data: ApiProduct[] }>('/api/products?compact=1'),
       api<{ data: StoreSettings }>('/api/settings'),
     ])
       .then(([products, config]) => {

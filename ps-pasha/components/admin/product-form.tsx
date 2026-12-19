@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { imageSrc } from '@/lib/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowRight, ImageIcon, ImagePlus, Save, Star, Trash2 } from 'lucide-react';
@@ -56,7 +57,7 @@ export default function ProductForm({ productId }: { productId: number | null })
             stock: String(product.stock),
             image: product.image,
             gallery: (product.images ?? []).filter((img) => Boolean(img) && img !== product.image),
-            description: product.description,
+            description: product.description ?? '',
             isFeatured: product.isFeatured,
           });
         } else {
@@ -287,7 +288,7 @@ export default function ProductForm({ productId }: { productId: number | null })
 
             <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-dashed border-line bg-surface/40">
               {draft.image ? (
-                <img src={draft.image} alt="" className="size-full object-contain" />
+                <img src={imageSrc(draft.image)} alt="" className="size-full object-contain" />
               ) : (
                 <div className="flex flex-col items-center gap-1.5 text-zinc-500">
                   <ImagePlus className="size-7" />
@@ -354,7 +355,7 @@ export default function ProductForm({ productId }: { productId: number | null })
               <div className="grid grid-cols-3 gap-2">
                 {draft.gallery.map((src, index) => (
                   <div key={`${src.slice(0, 24)}-${index}`} className="relative aspect-square overflow-hidden rounded-xl border border-line bg-surface/40">
-                    <img src={src} alt="" className="size-full object-cover" loading="lazy" />
+                    <img src={imageSrc(src)} alt="" className="size-full object-cover" loading="lazy" />
                     <button
                       type="button"
                       onClick={() =>
