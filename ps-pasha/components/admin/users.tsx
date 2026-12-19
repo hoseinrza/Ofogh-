@@ -108,7 +108,7 @@ export default function AdminUsers() {
                             )}
                           </p>
                           <p className="mt-0.5 truncate text-[10px] text-zinc-500" dir="ltr">
-                            {user.email}
+                            {user.email || '—'}
                           </p>
                         </div>
                       </div>

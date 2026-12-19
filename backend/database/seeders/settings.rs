@@ -10,9 +10,9 @@ pub async fn settings() -> laravel::Result<()> {
     }
 
     let defaults = [
-        ("store_name", "فروشگاه مدرن افق"),
+        ("store_name", "پی‌اس پاشا"),
         ("shipping_cost", "45000"),
-        ("orders_email", "orders@ofogh-store.ir"),
+        ("orders_email", "orders@pspasha.ir"),
     ];
 
     for (key, value) in defaults {

@@ -9,6 +9,14 @@ import { api, ApiError, type ApiOrder } from '@/lib/api';
 import { faDate, statusLabel, statusStyle } from '@/lib/labels';
 import { toman } from '@/lib/format';
 
+const PLACEHOLDER_EMAIL = /@phone\.(ofogh|pspasha)\.ir$/i;
+const DEFAULT_NAME = /^کاربر (پاشا|افق)$/;
+
+function realEmail(value: string) {
+  const email = value.trim();
+  return email && !PLACEHOLDER_EMAIL.test(email) ? email : '';
+}
+
 export default function AccountPage() {
   const { user, ready, logout, updateUser } = useSession();
   const router = useRouter();
@@ -30,7 +38,7 @@ export default function AccountPage() {
     if (!user) return;
     setName(user.name);
     setPhone(user.phone ?? '');
-    setEmail(user.email);
+    setEmail(realEmail(user.email));
   }, [user]);
 
   const loadOrders = useCallback(async () => {
@@ -56,9 +64,12 @@ export default function AccountPage() {
     try {
       const result = await api<{ data: typeof user }>('/api/auth/profile', {
         method: 'PATCH',
-        json: { name, phone, email },
+        json: { name: name.trim(), phone: phone.trim(), email: email.trim() },
       });
-      if (result.data) updateUser(result.data);
+      if (result.data) {
+        updateUser({ ...result.data, email: realEmail(result.data.email ?? '') });
+        setEmail(realEmail(result.data.email ?? ''));
+      }
       setProfileMessage('اطلاعات حساب ذخیره شد.');
     } catch (error) {
       setProfileError(error instanceof ApiError ? error.message : 'ذخیره نشد.');
@@ -69,13 +80,19 @@ export default function AccountPage() {
     return <div className="container-page py-20 text-center text-sm text-zinc-500">در حال بارگذاری...</div>;
   }
 
+  const currentEmail = realEmail(user.email);
+  const profileIncomplete = !user.name.trim() || DEFAULT_NAME.test(user.name.trim()) || !currentEmail;
+
   return (
     <div className="container-page max-w-4xl py-6 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold text-zinc-500">حساب کاربری</p>
           <h1 className="mt-2 text-2xl font-black sm:text-3xl">سلام، {user.name}</h1>
-          <p className="mt-2 text-sm text-zinc-500">{user.phone ?? user.email}</p>
+          <p className="mt-2 text-sm text-zinc-500">
+            {user.phone}
+            {currentEmail && <span dir="ltr"> · {currentEmail}</span>}
+          </p>
         </div>
         <div className="flex gap-2">
           {user.role === 'admin' && (
@@ -154,15 +171,26 @@ export default function AccountPage() {
         <form onSubmit={saveProfile} className="rounded-2xl border border-line bg-panel p-5">
           <h2 className="flex items-center gap-2 text-sm font-bold">
             <UserRound className="size-4 text-brand-soft" />
-            اطلاعات حساب
+            تکمیل اطلاعات حساب
           </h2>
+          <p className="mt-2 text-xs leading-6 text-zinc-500">
+            نام خود را وارد کنید تا سفارش‌ها و اطلاع‌رسانی‌ها به نام شما ثبت شود. وارد کردن ایمیل اختیاری است.
+          </p>
+
+          {profileIncomplete && (
+            <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11.5px] leading-6 text-amber-600">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              اطلاعات حساب شما کامل نیست. برای تکمیل، نام و در صورت تمایل ایمیل خود را وارد کنید.
+            </p>
+          )}
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-bold text-zinc-400">نام</span>
+              <span className="mb-1.5 block text-xs font-bold text-zinc-400">نام و نام خانوادگی</span>
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
+                placeholder="مثلاً امیر حسین رضازاده"
                 className="w-full rounded-xl border border-line bg-night px-3 py-2.5 text-sm outline-none focus:border-brand/70"
                 required
               />
@@ -178,15 +206,20 @@ export default function AccountPage() {
               />
             </label>
             <label className="block sm:col-span-2">
-              <span className="mb-1.5 block text-xs font-bold text-zinc-400">ایمیل</span>
+              <span className="mb-1.5 block text-xs font-bold text-zinc-400">
+                ایمیل <span className="font-normal text-zinc-500">(اختیاری)</span>
+              </span>
               <input
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 type="email"
                 dir="ltr"
+                placeholder="example@mail.com"
                 className="w-full rounded-xl border border-line bg-night px-3 py-2.5 text-sm outline-none focus:border-brand/70"
-                required
               />
+              <span className="mt-1.5 block text-[10.5px] leading-5 text-zinc-500">
+                وارد کردن ایمیل اختیاری است؛ اگر وارد کنید، برای اطلاع‌رسانی و پیگیری بهتر استفاده می‌شود.
+              </span>
             </label>
           </div>
 

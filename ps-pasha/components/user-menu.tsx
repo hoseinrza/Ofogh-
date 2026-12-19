@@ -60,7 +60,7 @@ export default function UserMenu() {
           <div className="px-3 py-2">
             <p className="truncate text-sm font-bold">{user.name}</p>
             <p className="mt-0.5 truncate text-[11px] text-zinc-500" dir="ltr">
-              {user.email}
+              {user.email && !/@phone\.(ofogh|pspasha)\.ir$/i.test(user.email) ? user.email : user.phone}
             </p>
           </div>
 

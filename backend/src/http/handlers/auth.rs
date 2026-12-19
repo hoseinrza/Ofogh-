@@ -6,6 +6,7 @@ use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::{SignedDuration, Timestamp};
+use laravel::validation::Sometimes;
 use serde_json::{Value, json};
 
 use crate::config::services::Kavenegar;
@@ -16,7 +17,7 @@ pub fn user_json(user: &User) -> Value {
     json!({
         "id": user.id,
         "name": user.name,
-        "email": user.email,
+        "email": user.email.clone().unwrap_or_default(),
         "phone": user.phone,
         "role": user.role,
         "createdAt": user.created_at.to_string(),
@@ -71,7 +72,7 @@ pub async fn register(Valid(input): Valid<Register>) -> laravel::Result<Json<Val
 
     let user = create!(User {
         name,
-        email,
+        email: Some(email),
         phone: Some(phone),
         role: "customer".to_string(),
         password,
@@ -158,32 +159,51 @@ pub struct UpdateProfile {
     pub name: Option<String>,
     #[validate(max_length(20))]
     pub phone: Option<String>,
-    #[validate(email, max_length(150))]
-    pub email: Option<String>,
+    #[validate(max_length(150))]
+    pub email: Sometimes<Option<String>>,
 }
 
 pub async fn update_profile(
     Authenticated(mut user): Authenticated<User>,
     Valid(input): Valid<UpdateProfile>,
 ) -> laravel::Result<Json<Value>> {
-    let name = input.name.unwrap_or_else(|| user.name.clone());
+    let name = input.name.unwrap_or_else(|| user.name.clone()).trim().to_string();
     let phone = input.phone.unwrap_or_else(|| user.phone.clone().unwrap_or_default());
-    let email = input.email.unwrap_or_else(|| user.email.clone()).trim().to_lowercase();
+
+    if name.is_empty() {
+        return Err(laravel::abort!(422, "نام و نام خانوادگی را وارد کنید."));
+    }
 
     if phone.trim().is_empty() {
         return Err(laravel::abort!(422, "شماره تلفن الزامی است."));
     }
 
-    if email != user.email {
-        let taken = User::query()
-            .filter(User::email.eq(&email))
-            .get()
-            .await?
-            .into_iter()
-            .any(|other| other.id != user.id);
+    let mut email = user.email.clone();
 
-        if taken {
-            return Err(laravel::abort!(422, "این ایمیل برای کاربر دیگری ثبت شده است."));
+    if let Sometimes::Present(value) = input.email {
+        let next = value.unwrap_or_default().trim().to_lowercase();
+
+        if next.is_empty() {
+            email = None;
+        } else {
+            if !valid_email(&next) {
+                return Err(laravel::abort!(422, "ایمیل وارد شده معتبر نیست."));
+            }
+
+            if user.email.as_deref() != Some(next.as_str()) {
+                let taken = User::query()
+                    .filter(User::email.eq(&next))
+                    .get()
+                    .await?
+                    .into_iter()
+                    .any(|other| other.id != user.id);
+
+                if taken {
+                    return Err(laravel::abort!(422, "این ایمیل برای کاربر دیگری ثبت شده است."));
+                }
+            }
+
+            email = Some(next);
         }
     }
 
@@ -357,8 +377,8 @@ pub async fn verify_otp(Valid(input): Valid<VerifyOtp>) -> laravel::Result<Json<
             let password = hash::make(&laravel::str::random(32)).await?;
 
             create!(User {
-                name: "کاربر افق".to_string(),
-                email: format!("{phone}@phone.ofogh.ir"),
+                name: "کاربر پاشا".to_string(),
+                email: None::<String>,
                 phone: Some(phone.clone()),
                 role: "customer".to_string(),
                 email_verified_at: Some(Timestamp::now()),
@@ -376,6 +396,14 @@ pub async fn verify_otp(Valid(input): Valid<VerifyOtp>) -> laravel::Result<Json<
         "token": token,
         "data": user_json(&user),
     })))
+}
+
+fn valid_email(value: &str) -> bool {
+    let Some((local, domain)) = value.split_once('@') else {
+        return false;
+    };
+
+    !local.is_empty() && !domain.is_empty() && domain.contains('.') && !value.contains(char::is_whitespace)
 }
 
 fn normalize_phone(raw: &str) -> laravel::Result<String> {
@@ -426,7 +454,7 @@ async fn send_otp(
     let template = template.trim();
 
     let response = if template.is_empty() {
-        let message = format!("کد ورود فروشگاه افق: {code}");
+        let message = format!("کد ورود پی‌اس پاشا: {code}");
         let url = format!("https://api.kavenegar.com/v1/{key}/sms/send.json");
 
         client::post(&url)

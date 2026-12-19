@@ -66,7 +66,7 @@ async fn order(number: &str, slugs: &[&str], user_id: Option<i64>) -> laravel::R
         user_id,
         customer_name: "مهدی عزیزی",
         customer_phone: "09123456789",
-        address: "تهران، خیابان ولیعصر، بالاتر از پارک وی، کوچه افق، پلاک ۱۲",
+        address: "تهران، خیابان ولیعصر، بالاتر از پارک وی، کوچه پاشا، پلاک ۱۲",
         payment_method: "درگاه آنلاین",
         status: "processing",
         subtotal: total,

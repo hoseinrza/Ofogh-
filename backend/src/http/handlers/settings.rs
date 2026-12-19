@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::models::{Setting, User};
 
-pub const DEFAULT_STORE_NAME: &str = "فروشگاه مدرن افق";
+pub const DEFAULT_STORE_NAME: &str = "پی‌اس پاشا";
 pub const DEFAULT_SHIPPING_COST: i64 = 45_000;
 
 pub async fn load_settings() -> laravel::Result<BTreeMap<String, String>> {

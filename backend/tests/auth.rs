@@ -125,7 +125,7 @@ async fn an_admin_can_list_users(app: Application) {
     let response = app
         .post("/api/auth/login")
         .json(json!({
-            "identifier": "admin@ofogh.ir",
+            "identifier": "admin@pspasha.ir",
             "password": "admin12345",
         }))
         .await;

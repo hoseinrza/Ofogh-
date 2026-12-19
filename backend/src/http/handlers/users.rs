@@ -56,7 +56,7 @@ pub async fn store(
 
     let user = create!(User {
         name: input.name,
-        email,
+        email: Some(email),
         phone: normalize_phone(input.phone),
         role,
         password,

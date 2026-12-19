@@ -8,7 +8,7 @@ use laravel::time::Timestamp;
 pub struct User {
     pub id: u64,
     pub name: String,
-    pub email: String,
+    pub email: Option<String>,
     pub phone: Option<String>,
     #[default]
     pub role: String,
@@ -34,7 +34,7 @@ impl UserFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<User> {
         create!(User {
             name: fake.name(),
-            email: fake.unique().email(),
+            email: Some(fake.unique().email()),
             email_verified_at: laravel::now(),
             phone: None::<String>,
             role: "customer".to_string(),

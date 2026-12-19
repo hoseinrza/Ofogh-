@@ -101,7 +101,7 @@ async fn an_order_is_created_with_server_side_totals(app: Application) {
 async fn categories_can_be_created_and_deleted(app: Application) {
     app.seed(seeders::users).await;
 
-    let admin = seeded_user("admin@ofogh.ir").await;
+    let admin = seeded_user("admin@pspasha.ir").await;
 
     app.post("/api/categories")
         .acting_as(&admin)

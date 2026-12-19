@@ -12,7 +12,7 @@ pub async fn users() -> laravel::Result<()> {
 
     create!(User {
         name: "امیر حسین رضازاده",
-        email: "admin@ofogh.ir",
+        email: Some("admin@pspasha.ir".to_string()),
         phone: Some("09101248637".to_string()),
         role: "admin".to_string(),
         email_verified_at: laravel::now(),
@@ -22,7 +22,7 @@ pub async fn users() -> laravel::Result<()> {
 
     create!(User {
         name: "مهدی عزیزی",
-        email: "mahdiazizi400400@gmail.com",
+        email: Some("mahdiazizi400400@gmail.com".to_string()),
         phone: Some("09123456789".to_string()),
         role: "customer".to_string(),
         email_verified_at: laravel::now(),
