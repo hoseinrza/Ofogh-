@@ -3,7 +3,6 @@ use serde_json::{Value, json};
 
 pub struct ZarinpalConfig {
     pub merchant_id: String,
-    pub sandbox: bool,
 }
 
 impl ZarinpalConfig {
@@ -12,10 +11,7 @@ impl ZarinpalConfig {
         if merchant_id.trim().is_empty() {
             return None;
         }
-        let sandbox = std::env::var("ZARINPAL_SANDBOX")
-            .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
-            .unwrap_or(false);
-        Some(Self { merchant_id, sandbox })
+        Some(Self { merchant_id })
     }
 
     /// Reads the gateway settings saved in the admin panel, falling back to `.env`.
@@ -26,33 +22,15 @@ impl ZarinpalConfig {
             "zarinpal_merchant_id",
             "ZARINPAL_MERCHANT_ID",
         )?;
-        let sandbox = match settings
-            .get("zarinpal_sandbox")
-            .map(|v| v.trim().to_string())
-            .filter(|v| !v.is_empty())
-        {
-            Some(value) => value == "1" || value.eq_ignore_ascii_case("true"),
-            None => std::env::var("ZARINPAL_SANDBOX")
-                .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
-                .unwrap_or(false),
-        };
-        Some(Self { merchant_id, sandbox })
+        Some(Self { merchant_id })
     }
 
     fn base(&self) -> &'static str {
-        if self.sandbox {
-            "https://sandbox.zarinpal.com"
-        } else {
-            "https://api.zarinpal.com"
-        }
+        "https://api.zarinpal.com"
     }
 
     fn gateway(&self) -> &'static str {
-        if self.sandbox {
-            "https://sandbox.zarinpal.com/pg/StartPay"
-        } else {
-            "https://www.zarinpal.com/pg/StartPay"
-        }
+        "https://www.zarinpal.com/pg/StartPay"
     }
 }
 

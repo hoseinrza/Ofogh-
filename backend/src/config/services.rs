@@ -9,7 +9,7 @@ pub struct Sentry {
 /// Kavenegar SMS panel settings.
 #[derive(Debug, Clone, Section)]
 pub struct Kavenegar {
-    /// The API key from the Kavenegar console. Without it, codes are only logged.
+    /// The API key from the Kavenegar console. Login codes are sent with it.
     #[env("KAVENEGAR_API_KEY")]
     pub api_key: Option<String>,
 

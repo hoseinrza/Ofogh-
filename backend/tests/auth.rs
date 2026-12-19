@@ -119,59 +119,6 @@ async fn a_customer_can_update_their_profile_and_password(app: Application) {
 }
 
 #[laravel::test]
-async fn a_login_code_can_be_requested_and_verified(app: Application) {
-    app.seed(seeders::users).await;
-
-    let response = app
-        .post("/api/auth/otp/request")
-        .json(json!({ "phone": "09123456789" }))
-        .await;
-
-    response.assert_successful();
-
-    let code = response.json()["devCode"].as_str().unwrap().to_string();
-
-    app.post("/api/auth/otp/verify")
-        .json(json!({ "phone": "09123456789", "code": code }))
-        .await
-        .assert_successful()
-        .assert_json_path("data.email", "mahdiazizi400400@gmail.com");
-}
-
-#[laravel::test]
-async fn a_wrong_login_code_is_rejected(app: Application) {
-    app.seed(seeders::users).await;
-
-    app.post("/api/auth/otp/request")
-        .json(json!({ "phone": "09123456789" }))
-        .await
-        .assert_successful();
-
-    app.post("/api/auth/otp/verify")
-        .json(json!({ "phone": "09123456789", "code": "000000" }))
-        .await
-        .assert_unprocessable();
-}
-
-#[laravel::test]
-async fn a_new_phone_gets_a_customer_account(app: Application) {
-    let response = app
-        .post("/api/auth/otp/request")
-        .json(json!({ "phone": "00989121112233" }))
-        .await;
-
-    response.assert_successful();
-
-    let code = response.json()["devCode"].as_str().unwrap().to_string();
-
-    app.post("/api/auth/otp/verify")
-        .json(json!({ "phone": "09121112233", "code": code }))
-        .await
-        .assert_successful()
-        .assert_json_path("data.role", "customer");
-}
-
-#[laravel::test]
 async fn an_admin_can_list_users(app: Application) {
     app.seed(seeders::users).await;
 

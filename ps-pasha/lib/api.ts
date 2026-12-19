@@ -66,7 +66,6 @@ export type ApiCoupon = {
 
 export type ApiIntegrations = {
   zarinpalMerchantId: string;
-  zarinpalSandbox: boolean;
   kavenegarApiKey: string;
   kavenegarSender: string;
   kavenegarTemplate: string;

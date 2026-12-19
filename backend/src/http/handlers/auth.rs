@@ -282,22 +282,15 @@ pub async fn request_otp(sms: Section<Kavenegar>, Valid(input): Valid<RequestOtp
     let sender = crate::http::handlers::settings::value_or_env(&settings, "kavenegar_sender", "KAVENEGAR_SENDER").unwrap_or_default();
     let template = crate::http::handlers::settings::value_or_env(&settings, "kavenegar_template", "KAVENEGAR_TEMPLATE").unwrap_or_default();
 
-    let delivered = match send_otp(api_key.as_deref(), &sender, &template, &phone, &code).await {
-        Ok(delivered) => delivered,
-        Err(error) => {
-            OtpCode::query().filter(OtpCode::phone.eq(&phone)).delete().await?;
-            return Err(error);
-        }
-    };
+    if let Err(error) = send_otp(api_key.as_deref(), &sender, &template, &phone, &code).await {
+        OtpCode::query().filter(OtpCode::phone.eq(&phone)).delete().await?;
+        return Err(error);
+    }
 
     Ok(Json(json!({
         "success": true,
         "message": "کد تایید به شماره شما ارسال شد.",
         "expiresIn": ttl,
-        "devCode": match delivered {
-            true => Value::Null,
-            false => json!(code),
-        },
     })))
 }
 
@@ -412,19 +405,22 @@ fn code_hash(phone: &str, code: &str) -> String {
     token_hash(&format!("{phone}:{code}"))
 }
 
-/// Returns `true` when Kavenegar accepted the message, `false` in local mode.
+/// Sends the login code through the Kavenegar SMS API.
 async fn send_otp(
     api_key: Option<&str>,
     sender: &str,
     template: &str,
     phone: &str,
     code: &str,
-) -> laravel::Result<bool> {
+) -> laravel::Result<()> {
     let key = api_key.map(str::trim).filter(|key| !key.is_empty());
 
     let Some(key) = key else {
-        tracing::info!(phone, code, "KAVENEGAR_API_KEY is empty; login code only logged");
-        return Ok(false);
+        tracing::error!("KAVENEGAR_API_KEY is empty; cannot send the login code");
+        return Err(laravel::abort!(
+            422,
+            "سرویس پیامک پیکربندی نشده است. کلید API کاوه‌نگار را در پنل مدیر وارد کنید."
+        ));
     };
 
     let template = template.trim();
@@ -465,5 +461,5 @@ async fn send_otp(
         return Err(laravel::abort!(422, format!("ارسال پیامک انجام نشد: {message}")));
     }
 
-    Ok(true)
+    Ok(())
 }

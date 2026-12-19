@@ -23,7 +23,6 @@ function LoginForm() {
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [devCode, setDevCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -40,11 +39,10 @@ function LoginForm() {
     setBusy(true);
 
     try {
-      const result = await api<{ devCode: string | null; expiresIn: number }>('/api/auth/otp/request', {
+      await api<{ expiresIn: number }>('/api/auth/otp/request', {
         method: 'POST',
         json: { phone },
       });
-      setDevCode(result.devCode ?? '');
       setStep('code');
       setSeconds(60);
     } catch (caught) {
@@ -135,12 +133,6 @@ function LoginForm() {
                 />
               </label>
 
-              {devCode && (
-                <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-center text-xs leading-6 text-amber-600">
-                  پیامک در حالت آزمایشی ارسال نشد. کد ورود: <span className="font-black" dir="ltr">{devCode}</span>
-                </p>
-              )}
-
               {error && (
                 <p className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs leading-6 text-red-400">
                   <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -185,18 +177,9 @@ function LoginForm() {
         </div>
 
         <div className="mt-4 rounded-2xl border border-line bg-panel/60 p-4 text-xs leading-6 text-zinc-500">
-          <p>
-            در حالت آزمایشی (بدون پنل پیامک) کد روی همین صفحه نشان داده می‌شود. برای دیدن پنل مدیر با شماره{' '}
-            <span dir="ltr" className="font-bold text-zinc-300">
-              09120000000
-            </span>{' '}
-            وارد شوید.
-          </p>
-          <p className="mt-2">
-            <Link href="/" className="font-bold text-brand-soft hover:text-ink">
-              بازگشت به فروشگاه
-            </Link>
-          </p>
+          <Link href="/" className="font-bold text-brand-soft hover:text-ink">
+            بازگشت به فروشگاه
+          </Link>
         </div>
       </div>
     </div>

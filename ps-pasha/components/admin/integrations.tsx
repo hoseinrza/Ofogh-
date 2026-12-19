@@ -7,7 +7,6 @@ import { Alert, LoadingCard, PageHeader } from '@/components/admin/ui';
 
 const emptyForm: ApiIntegrations = {
   zarinpalMerchantId: '',
-  zarinpalSandbox: false,
   kavenegarApiKey: '',
   kavenegarSender: '',
   kavenegarTemplate: '',
@@ -47,7 +46,6 @@ export default function AdminIntegrations() {
         method: 'PATCH',
         json: {
           zarinpal_merchant_id: form.zarinpalMerchantId,
-          zarinpal_sandbox: form.zarinpalSandbox,
           kavenegar_api_key: form.kavenegarApiKey,
           kavenegar_sender: form.kavenegarSender,
           kavenegar_template: form.kavenegarTemplate,
@@ -118,21 +116,6 @@ export default function AdminIntegrations() {
                 کد ۳۶ کاراکتری درگاه زرین‌پال. بدون آن دکمه پرداخت آنلاین غیرفعال می‌ماند.
               </span>
             </label>
-
-            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-surface/40 px-3.5 py-3">
-              <span>
-                <span className="block text-xs font-bold">حالت آزمایشی (سندباکس)</span>
-                <span className="block text-[10px] text-zinc-500">
-                  برای تست پرداخت بدون کسر مبلغ واقعی.
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                checked={form.zarinpalSandbox}
-                onChange={(e) => setForm({ ...form, zarinpalSandbox: e.target.checked })}
-                className="size-4 accent-[var(--color-brand)]"
-              />
-            </label>
           </div>
         </section>
 
@@ -181,7 +164,7 @@ export default function AdminIntegrations() {
                 </button>
               </div>
               <span className="mt-1 block text-[10px] text-zinc-500">
-                اگر خالی باشد، کد ورود فقط در گزارش سرور ثبت می‌شود.
+                برای ارسال کد ورود مشتریان لازم است.
               </span>
             </label>
 
