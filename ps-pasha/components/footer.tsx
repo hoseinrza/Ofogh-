@@ -1,25 +1,51 @@
 import Link from 'next/link';
-import { Clock, Mail, MapPin, Phone } from 'lucide-react';
+import { Clock, Mail, MapPin, Phone, ShieldCheck, Truck, Headphones } from 'lucide-react';
 import Logo from './logo';
 import type { Category } from '@/lib/catalog';
 import { site } from '@/lib/site-content';
 
+const perks = [
+  { icon: ShieldCheck, text: 'ضمانت اصالت کالا' },
+  { icon: Truck, text: 'ارسال به سراسر کشور' },
+  { icon: Headphones, text: 'پشتیبانی هر روز ۱۰ تا ۲۲' },
+];
+
+const supportLinks = [
+  { href: '/about', label: 'درباره ما' },
+  { href: '/faq', label: 'سوالات متداول' },
+  { href: '/blog', label: 'وبلاگ' },
+  { href: '/returns', label: 'شرایط مرجوعی کالا' },
+  { href: '/terms', label: 'قوانین و سیاست‌ها' },
+  { href: '/contact', label: 'تماس با ما' },
+];
+
 export default function Footer({ categories }: { categories: Category[] }) {
-  const roots = [...categories].sort((a, b) => b.total - a.total);
+  const roots = [...categories].sort((a, b) => b.total - a.total).slice(0, 6);
+  const [primaryPhone, ...otherPhones] = site.phones;
 
   return (
     <footer className="mt-20 border-t border-line bg-surface">
-      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="h-1 bg-gradient-to-l from-brand via-sale to-brand" />
+
+      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr] lg:gap-8">
         <div>
           <Logo />
           <p className="mt-4 text-sm leading-7 text-zinc-500">{site.short}</p>
-          <p className="mt-3 text-xs leading-6 text-zinc-500">
-            ما ضمانت اصالت کالا و بازگشت وجه در صورت مغایرت با نسخه اورجینال را می‌دهیم.
-          </p>
+          <ul className="mt-5 space-y-2 text-xs text-zinc-400">
+            {perks.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-2">
+                <Icon className="size-4 shrink-0 text-brand" />
+                {text}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div>
-          <h3 className="text-sm font-bold text-ink">خرید</h3>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
+            <span className="h-4 w-1 rounded-full bg-brand" />
+            خرید
+          </h3>
           <ul className="mt-4 space-y-3 text-sm text-zinc-500">
             {roots.map((category) => (
               <li key={category.slug}>
@@ -28,28 +54,56 @@ export default function Footer({ categories }: { categories: Category[] }) {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link className="font-bold text-brand hover:text-brand-soft" href="/products">
+                همه محصولات
+              </Link>
+            </li>
           </ul>
         </div>
 
         <div>
-          <h3 className="text-sm font-bold text-ink">پشتیبانی</h3>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
+            <span className="h-4 w-1 rounded-full bg-brand" />
+            پشتیبانی
+          </h3>
           <ul className="mt-4 space-y-3 text-sm text-zinc-500">
-            <li><Link className="hover:text-brand" href="/about">درباره ما</Link></li>
-            <li><Link className="hover:text-brand" href="/faq">سوالات متداول</Link></li>
-            <li><Link className="hover:text-brand" href="/blog">وبلاگ</Link></li>
-            <li><Link className="hover:text-brand" href="/returns">شرایط مرجوعی کالا</Link></li>
-            <li><Link className="hover:text-brand" href="/terms">قوانین و سیاست‌ها</Link></li>
-            <li><Link className="hover:text-brand" href="/contact">تماس با ما</Link></li>
+            {supportLinks.map((link) => (
+              <li key={link.href}>
+                <Link className="hover:text-brand" href={link.href}>
+                  {link.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
 
         <div>
-          <h3 className="text-sm font-bold text-ink">تماس با ما</h3>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
+            <span className="h-4 w-1 rounded-full bg-brand" />
+            تماس با ما
+          </h3>
           <ul className="mt-4 space-y-3 text-sm text-zinc-500">
-            {site.phones.map((phone) => (
+            {primaryPhone ? (
+              <li className="flex items-center gap-2">
+                <Phone className="size-4 shrink-0 text-brand" />
+                <a
+                  className="text-base font-bold text-ink hover:text-brand"
+                  href={`tel:${primaryPhone.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))}`}
+                  dir="ltr"
+                >
+                  {primaryPhone}
+                </a>
+              </li>
+            ) : null}
+            {otherPhones.map((phone) => (
               <li key={phone} className="flex items-center gap-2">
                 <Phone className="size-4 shrink-0" />
-                <a className="hover:text-brand" href={`tel:${phone.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))}`} dir="ltr">
+                <a
+                  className="hover:text-brand"
+                  href={`tel:${phone.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))}`}
+                  dir="ltr"
+                >
                   {phone}
                 </a>
               </li>
@@ -70,27 +124,34 @@ export default function Footer({ categories }: { categories: Category[] }) {
         </div>
       </div>
 
-      <div className="border-t border-line py-5">
-        <div className="container-page flex flex-col items-center justify-center gap-4 text-center">
+      <div className="border-t border-line">
+        <div className="container-page flex flex-col items-center justify-between gap-6 py-6 sm:flex-row">
+          <div className="flex flex-col items-center gap-3 sm:items-start">
+            <p className="text-xs text-zinc-500">© ۱۴۰۵ پی‌اس پاشا. همه حقوق برای این فروشگاه محفوظ است.</p>
+            <p className="text-[11px] text-zinc-400">پرداخت امن با درگاه زرین‌پال · ارسال با پست پیشتاز</p>
+          </div>
+
           <a
             referrerPolicy="origin"
             href="https://trustseal.enamad.ir/?id=728302&Code=IUBhZEfr2xihB3dg7qgEvroYA566B6l2"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block"
             title="نماد اعتماد الکترونیکی"
+            className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-2 shadow-sm transition hover:border-brand/40 hover:shadow"
           >
             <img
-              referrerPolicy="origin"
-              src="https://trustseal.enamad.ir/logo.aspx?id=728302&Code=IUBhZEfr2xihB3dg7qgEvroYA566B6l2"
+              src="/enamad.png"
               alt="نماد اعتماد الکترونیکی"
-              className="h-24 w-auto"
-              style={{ cursor: 'pointer' }}
+              width={62}
+              height={68}
+              className="h-16 w-auto"
+              loading="lazy"
             />
+            <span className="text-right leading-5">
+              <span className="block text-xs font-bold text-ink">نماد اعتماد الکترونیکی</span>
+              <span className="block text-[11px] text-zinc-500">کلیک کنید</span>
+            </span>
           </a>
-          <p className="text-xs text-zinc-500">
-            © ۱۴۰۵ پی‌اس پاشا. همه حقوق برای این فروشگاه محفوظ است.
-          </p>
         </div>
       </div>
     </footer>
