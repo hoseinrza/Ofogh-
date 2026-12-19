@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import Header from '@/components/header';
 import Footer from '@/components/footer';
 import MobileBottomNav from '@/components/mobile-bottom-nav';
+import CartDrawer from '@/components/cart-drawer';
 
 export default function SiteChrome({ categories, children }: { categories: any; children: React.ReactNode }) {
   const pathname = usePathname() || '';
@@ -31,6 +32,7 @@ export default function SiteChrome({ categories, children }: { categories: any; 
           <div className="h-24 lg:hidden" aria-hidden />
         </>
       )}
+      <CartDrawer />
     </>
   );
 }

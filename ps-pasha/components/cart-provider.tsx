@@ -7,10 +7,14 @@ export type CartLine = { slug: string; qty: number };
 type CartContextValue = {
   lines: CartLine[];
   count: number;
+  /** Whether the mini-cart drawer is open. */
+  open: boolean;
   add: (slug: string, qty?: number) => void;
   remove: (slug: string) => void;
   setQty: (slug: string, qty: number) => void;
   clear: () => void;
+  openCart: () => void;
+  closeCart: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -19,6 +23,7 @@ const STORAGE_KEY = 'ps-pasha-cart';
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -42,6 +47,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (found) return prev.map((line) => (line.slug === slug ? { ...line, qty: line.qty + amount } : line));
       return [...prev, { slug, qty: amount }];
     });
+    // Every add-to-cart opens the mini cart so quantity, checkout and remove are one tap away.
+    setOpen(true);
   }, []);
 
   const remove = useCallback((slug: string) => {
@@ -55,10 +62,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clear = useCallback(() => setLines([]), []);
+  const openCart = useCallback(() => setOpen(true), []);
+  const closeCart = useCallback(() => setOpen(false), []);
 
   const value = useMemo(
-    () => ({ lines, count: lines.reduce((sum, line) => sum + line.qty, 0), add, remove, setQty, clear }),
-    [lines, add, remove, setQty, clear],
+    () => ({
+      lines,
+      count: lines.reduce((sum, line) => sum + line.qty, 0),
+      open,
+      add,
+      remove,
+      setQty,
+      clear,
+      openCart,
+      closeCart,
+    }),
+    [lines, open, add, remove, setQty, clear, openCart, closeCart],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
