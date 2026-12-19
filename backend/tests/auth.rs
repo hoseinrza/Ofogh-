@@ -43,7 +43,7 @@ async fn a_user_can_log_in_with_email_or_phone(app: Application) {
 
     app.post("/api/auth/login")
         .json(json!({
-            "identifier": "09120000000",
+            "identifier": "09101248637",
             "password": "admin12345",
         }))
         .await

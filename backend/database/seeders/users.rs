@@ -13,7 +13,7 @@ pub async fn users() -> laravel::Result<()> {
     create!(User {
         name: "مدیر افق",
         email: "admin@ofogh.ir",
-        phone: Some("09120000000".to_string()),
+        phone: Some("09101248637".to_string()),
         role: "admin".to_string(),
         email_verified_at: laravel::now(),
         password: "admin12345",
