@@ -31,19 +31,15 @@ const STEPS = ['سبد خرید', 'اطلاعات و ارسال', 'پرداخت'
 
 export default function CartPage() {
   const { setQty, remove, clear, count: cartCount } = useCart();
-  const { loading, error, items, subtotal, savings, count, shortages, missingSlugs, freeFrom, shippingCost } =
-    useCartData();
+  const { loading, error, items, subtotal, savings, count, shortages, missingSlugs, shippingCost } = useCartData();
   const coupon = useCoupon(subtotal);
 
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const freeShipping = items.length > 0 && subtotal >= freeFrom;
-  const shipping = items.length === 0 || freeShipping ? 0 : shippingCost;
+  const shipping = items.length === 0 ? 0 : shippingCost;
   const discount = Math.min(coupon.discount, subtotal);
   const payable = Math.max(0, subtotal - discount + shipping);
-  const remainingForFree = Math.max(0, freeFrom - subtotal);
-  const freeProgress = freeFrom > 0 ? Math.min(100, Math.round((subtotal / freeFrom) * 100)) : 100;
 
   function handleClear() {
     if (!confirmClear) {
@@ -176,37 +172,6 @@ export default function CartPage() {
       ) : (
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_350px]">
           <div className="min-w-0 space-y-3">
-            {freeFrom > 0 && (
-              <div className="card-block p-3.5 sm:p-4">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
-                    <Truck className="size-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    {remainingForFree > 0 ? (
-                      <p className="text-[12px] leading-6 text-zinc-400 sm:text-[13px]">
-                        با <b className="font-black text-ink">{toman(remainingForFree)}</b> خرید بیشتر، ارسال این سفارش{' '}
-                        <b className="text-brand">رایگان</b> می‌شود.
-                      </p>
-                    ) : (
-                      <p className="text-[12px] leading-6 text-zinc-400 sm:text-[13px]">
-                        <b className="text-ok">ارسال رایگان</b> برای این سفارش فعال شد؛ هزینه‌ای بابت ارسال پرداخت نمی‌کنید.
-                      </p>
-                    )}
-                    <div className="mt-2 flex items-center gap-2">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface">
-                        <div
-                          className="h-full rounded-full bg-[linear-gradient(90deg,#c5161c,#ff6b70)] transition-[width] duration-700"
-                          style={{ width: `${freeProgress}%` }}
-                        />
-                      </div>
-                      <span className="shrink-0 text-[10px] font-bold text-zinc-500">{fa(freeProgress)}٪</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {shortages.length > 0 && (
               <div className="flex items-start gap-2.5 rounded-2xl border border-brand/25 bg-brand/5 px-3.5 py-3 text-[11.5px] leading-6 text-brand">
                 <AlertCircle className="mt-1 size-4 shrink-0" />

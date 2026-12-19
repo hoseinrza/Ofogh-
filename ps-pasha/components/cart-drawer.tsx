@@ -36,8 +36,7 @@ export default function CartDrawer() {
 
 function CartDrawerPanel() {
   const { open, closeCart, setQty, remove, clear, count: cartCount } = useCart();
-  const { loading, error, items, subtotal, savings, count, shortages, missingSlugs, freeFrom, shippingCost } =
-    useCartData();
+  const { loading, error, items, subtotal, savings, count, shortages, missingSlugs, shippingCost } = useCartData();
   const coupon = useCoupon(subtotal);
   const pathname = usePathname();
 
@@ -73,12 +72,9 @@ function CartDrawerPanel() {
     };
   }, [open, closeCart]);
 
-  const freeShipping = items.length > 0 && subtotal >= freeFrom;
-  const shipping = items.length === 0 || freeShipping ? 0 : shippingCost;
+  const shipping = items.length === 0 ? 0 : shippingCost;
   const discount = Math.min(coupon.discount, subtotal);
   const payable = Math.max(0, subtotal - discount + shipping);
-  const remainingForFree = Math.max(0, freeFrom - subtotal);
-  const freeProgress = freeFrom > 0 ? Math.min(100, Math.round((subtotal / freeFrom) * 100)) : 100;
 
   return (
     <>
@@ -306,25 +302,6 @@ function CartDrawerPanel() {
 
         {!loading && items.length > 0 && (
           <div className="shrink-0 border-t border-line bg-panel px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-5">
-            {freeFrom > 0 && (
-              <div className="mb-3">
-                {remainingForFree > 0 ? (
-                  <p className="text-[11px] leading-5 text-zinc-500">
-                    با <b className="font-black text-ink">{toman(remainingForFree)}</b> خرید بیشتر، ارسال{' '}
-                    <b className="text-brand">رایگان</b> می‌شود.
-                  </p>
-                ) : (
-                  <p className="text-[11px] font-bold leading-5 text-ok">ارسال رایگان برای این سفارش فعال شد.</p>
-                )}
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface">
-                  <div
-                    className="h-full rounded-full bg-[linear-gradient(90deg,#c5161c,#ff6b70)] transition-[width] duration-500"
-                    style={{ width: `${freeProgress}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
             <div className="space-y-1.5 text-[11.5px]">
               <div className="flex items-center justify-between gap-2 text-zinc-500">
                 <span>جمع کالاها ({fa(count)} کالا)</span>
@@ -346,11 +323,7 @@ function CartDrawerPanel() {
               )}
               <div className="flex items-center justify-between gap-2 text-zinc-500">
                 <span>هزینه ارسال</span>
-                {shipping === 0 ? (
-                  <span className="font-bold text-ok">رایگان</span>
-                ) : (
-                  <span className="font-bold text-zinc-300">{toman(shipping)}</span>
-                )}
+                <span className="font-bold text-zinc-300">{toman(shipping)}</span>
               </div>
             </div>
 

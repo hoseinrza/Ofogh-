@@ -43,8 +43,6 @@ export default function OrderTotals({
           <span>هزینه ارسال</span>
           {shippingPending ? (
             <span className="text-[11px] font-bold text-zinc-500">در حال محاسبه…</span>
-          ) : shipping === 0 ? (
-            <span className="font-bold text-ok">رایگان</span>
           ) : (
             <span className="font-bold text-zinc-300">{toman(shipping)}</span>
           )}

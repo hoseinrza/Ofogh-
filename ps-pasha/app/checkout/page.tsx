@@ -161,8 +161,7 @@ export default function CheckoutPage() {
   const { lines, clear } = useCart();
   const { user, ready } = useSession();
   const router = useRouter();
-  const { loading, error: loadError, items, subtotal, savings, count, shortages, freeFrom, shippingCost } =
-    useCartData();
+  const { loading, error: loadError, items, subtotal, savings, count, shortages, shippingCost } = useCartData();
   const coupon = useCoupon(subtotal);
 
   const [step, setStep] = useState<1 | 2>(1);
@@ -235,14 +234,13 @@ export default function CheckoutPage() {
     [items],
   );
 
-  const freeShipping = items.length > 0 && subtotal >= freeFrom;
-  const shipping = items.length === 0 || freeShipping ? 0 : quotedShipping ?? shippingCost;
+  const shipping = items.length === 0 ? 0 : quotedShipping ?? shippingCost;
   const discount = Math.min(coupon.discount, subtotal);
   const total = Math.max(0, subtotal - discount + shipping);
 
-  // Live Tapin shipping quote once the destination is known (free orders skip the quote).
+  // Live Tapin shipping quote once the destination is known.
   useEffect(() => {
-    if (!form.provinceCode || !form.cityCode || freeShipping || items.length === 0) {
+    if (!form.provinceCode || !form.cityCode || items.length === 0) {
       setQuotedShipping(null);
       setQuoting(false);
       setQuoteError(false);
@@ -278,7 +276,7 @@ export default function CheckoutPage() {
     return () => {
       active = false;
     };
-  }, [form.provinceCode, form.cityCode, freeShipping, packageWeight, subtotal, items.length]);
+  }, [form.provinceCode, form.cityCode, packageWeight, subtotal, items.length]);
 
   function setField(key: FieldKey, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -475,15 +473,13 @@ export default function CheckoutPage() {
     );
   }
 
-  const shippingHint = freeShipping
-    ? 'سفارش شما مشمول ارسال رایگان است؛ هزینه‌ای بابت ارسال پرداخت نمی‌کنید.'
-    : !form.provinceCode || !form.cityCode
-      ? 'برای مشاهده هزینه دقیق ارسال، استان و شهر مقصد را انتخاب کنید.'
-      : quoting
-        ? null
-        : quoteError
-          ? 'محاسبه برخط هزینه ارسال ممکن نشد؛ هزینه تقریبی نمایش داده شده است.'
-          : `هزینه ارسال برای وزن تقریبی ${fa(packageWeight)} گرم محاسبه شد.`;
+  const shippingHint = !form.provinceCode || !form.cityCode
+    ? 'برای مشاهده هزینه دقیق ارسال، استان و شهر مقصد را انتخاب کنید.'
+    : quoting
+      ? null
+      : quoteError
+        ? 'محاسبه برخط هزینه ارسال ممکن نشد؛ هزینه تقریبی نمایش داده شده است.'
+        : `هزینه ارسال برای وزن تقریبی ${fa(packageWeight)} گرم محاسبه شد.`;
 
   const summaryBody = (
     <>
@@ -502,7 +498,7 @@ export default function CheckoutPage() {
           discount={discount}
           couponLabel={coupon.coupon?.label}
           shipping={shipping}
-          shippingPending={quoting && !freeShipping}
+          shippingPending={quoting}
           total={total}
         />
       </div>
@@ -730,14 +726,12 @@ export default function CheckoutPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-[13px] font-black text-ink">پست پیشتاز — سراسر کشور</p>
-                          <span className={`text-[13px] font-black ${shipping === 0 && !quoting ? 'text-ok' : 'text-brand'}`}>
+                          <span className="text-[13px] font-black text-brand">
                             {quoting ? (
                               <span className="flex items-center gap-1.5 text-[11px] font-bold text-zinc-500">
                                 <Loader2 className="size-3.5 animate-spin" />
                                 در حال محاسبه هزینه…
                               </span>
-                            ) : shipping === 0 ? (
-                              'رایگان'
                             ) : (
                               toman(shipping)
                             )}
@@ -802,9 +796,7 @@ export default function CheckoutPage() {
                     <ReviewBlock icon={Truck} title="روش ارسال">
                       <div className="flex items-center justify-between gap-2">
                         <span>پست پیشتاز — سراسر کشور</span>
-                        <b className={shipping === 0 ? 'text-ok' : 'text-ink'}>
-                          {shipping === 0 ? 'رایگان' : toman(shipping)}
-                        </b>
+                        <b className="text-ink">{toman(shipping)}</b>
                       </div>
                       <p className="text-[11px] text-zinc-500">تحویل معمولاً ۲ تا ۴ روز کاری</p>
                     </ReviewBlock>

@@ -6,7 +6,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::http::handlers::settings::{self, DEFAULT_FREE_SHIPPING, DEFAULT_SHIPPING_COST};
+use crate::http::handlers::settings::{self, DEFAULT_SHIPPING_COST};
 use crate::models::{Coupon, Order, OrderItem, Product, User};
 use crate::services::tapin;
 
@@ -117,9 +117,8 @@ pub async fn store(
         Some(code) if !code.is_empty() => discount_for(code, subtotal).await?,
         _ => 0,
     };
-    let free_from = settings::number_setting("free_shipping_from", DEFAULT_FREE_SHIPPING).await?;
     let shipping_cost = settings::number_setting("shipping_cost", DEFAULT_SHIPPING_COST).await?;
-    let mut shipping = if subtotal >= free_from { 0 } else { shipping_cost };
+    let mut shipping = shipping_cost;
 
     let is_tehran_express = input
         .shipping_method

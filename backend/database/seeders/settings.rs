@@ -11,7 +11,6 @@ pub async fn settings() -> laravel::Result<()> {
 
     let defaults = [
         ("store_name", "فروشگاه مدرن افق"),
-        ("free_shipping_from", "50000000"),
         ("shipping_cost", "45000"),
         ("orders_email", "orders@ofogh-store.ir"),
     ];

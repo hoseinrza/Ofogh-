@@ -9,7 +9,6 @@ use serde_json::{Value, json};
 use crate::models::{Setting, User};
 
 pub const DEFAULT_STORE_NAME: &str = "فروشگاه مدرن افق";
-pub const DEFAULT_FREE_SHIPPING: i64 = 50_000_000;
 pub const DEFAULT_SHIPPING_COST: i64 = 45_000;
 
 pub async fn load_settings() -> laravel::Result<BTreeMap<String, String>> {
@@ -29,14 +28,12 @@ pub async fn index() -> laravel::Result<Json<Value>> {
         .get("store_name")
         .cloned()
         .unwrap_or_else(|| DEFAULT_STORE_NAME.to_string());
-    let free_shipping = number(&settings, "free_shipping_from", DEFAULT_FREE_SHIPPING);
     let shipping_cost = number(&settings, "shipping_cost", DEFAULT_SHIPPING_COST);
 
     Ok(Json(json!({
         "success": true,
         "data": {
             "storeName": store_name,
-            "freeShippingFrom": free_shipping,
             "shippingCost": shipping_cost,
             "ordersEmail": settings.get("orders_email").cloned().unwrap_or_default(),
         },
@@ -167,7 +164,6 @@ pub async fn update_integrations(
 pub struct UpdateSettings {
     #[validate(max_length(120))]
     pub store_name: Option<String>,
-    pub free_shipping_from: Option<i64>,
     pub shipping_cost: Option<i64>,
     #[validate(max_length(150))]
     pub orders_email: Option<String>,
@@ -181,9 +177,6 @@ pub async fn update_settings(
 
     if let Some(value) = input.store_name {
         pairs.push(("store_name", value.trim().to_string()));
-    }
-    if let Some(value) = input.free_shipping_from {
-        pairs.push(("free_shipping_from", value.max(0).to_string()));
     }
     if let Some(value) = input.shipping_cost {
         pairs.push(("shipping_cost", value.max(0).to_string()));
@@ -221,7 +214,6 @@ pub async fn update_settings(
         "message": "تنظیمات فروشگاه ذخیره شد.",
         "data": {
             "storeName": settings.get("store_name").cloned().unwrap_or_else(|| DEFAULT_STORE_NAME.to_string()),
-            "freeShippingFrom": number(&settings, "free_shipping_from", DEFAULT_FREE_SHIPPING),
             "shippingCost": number(&settings, "shipping_cost", DEFAULT_SHIPPING_COST),
             "ordersEmail": settings.get("orders_email").cloned().unwrap_or_default(),
         },

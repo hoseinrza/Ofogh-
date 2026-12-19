@@ -8,7 +8,6 @@ import { useCart, type CartLine } from './cart-provider';
 
 export type StoreSettings = {
   storeName?: string;
-  freeShippingFrom?: number;
   shippingCost?: number;
 };
 
@@ -17,7 +16,6 @@ export type CartItem = {
   product: Product;
 };
 
-export const DEFAULT_FREE_SHIPPING_FROM = 50_000_000;
 export const DEFAULT_SHIPPING_COST = 45_000;
 
 /** Loads the storefront catalog and shipping settings and resolves cart lines against them. */
@@ -97,7 +95,6 @@ export function useCartData() {
     count,
     shortages,
     missingSlugs,
-    freeFrom: settings.freeShippingFrom ?? DEFAULT_FREE_SHIPPING_FROM,
     shippingCost: settings.shippingCost ?? DEFAULT_SHIPPING_COST,
   };
 }
