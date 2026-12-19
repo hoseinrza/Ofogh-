@@ -71,9 +71,27 @@ export default function Footer({ categories }: { categories: Category[] }) {
       </div>
 
       <div className="border-t border-line py-5">
-        <p className="container-page text-center text-xs text-zinc-500">
-          © ۱۴۰۵ پی‌اس پاشا. همه حقوق برای این فروشگاه محفوظ است.
-        </p>
+        <div className="container-page flex flex-col items-center justify-center gap-4 text-center">
+          <a
+            referrerPolicy="origin"
+            href="https://trustseal.enamad.ir/?id=728302&Code=IUBhZEfr2xihB3dg7qgEvroYA566B6l2"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block"
+            title="نماد اعتماد الکترونیکی"
+          >
+            <img
+              referrerPolicy="origin"
+              src="https://trustseal.enamad.ir/logo.aspx?id=728302&Code=IUBhZEfr2xihB3dg7qgEvroYA566B6l2"
+              alt="نماد اعتماد الکترونیکی"
+              className="h-24 w-auto"
+              style={{ cursor: 'pointer' }}
+            />
+          </a>
+          <p className="text-xs text-zinc-500">
+            © ۱۴۰۵ پی‌اس پاشا. همه حقوق برای این فروشگاه محفوظ است.
+          </p>
+        </div>
       </div>
     </footer>
   );
