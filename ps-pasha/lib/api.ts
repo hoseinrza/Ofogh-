@@ -1,5 +1,4 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
-const TOKEN_KEY = 'ps-pasha-token';
 
 export type ApiUser = {
   id: number;
@@ -160,17 +159,10 @@ export class ApiError extends Error {
   }
 }
 
-export function getToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(TOKEN_KEY);
-}
-
-export function setToken(token: string | null) {
-  if (typeof window === 'undefined') return;
-  if (token) window.localStorage.setItem(TOKEN_KEY, token);
-  else window.localStorage.removeItem(TOKEN_KEY);
-}
-
+/**
+ * The session lives in an httpOnly cookie set by the API on login, register and
+ * OTP verification, so no token is stored in localStorage where scripts could read it.
+ */
 function messageFrom(body: unknown): string {
   if (!body || typeof body !== 'object') return 'درخواست انجام نشد.';
 
@@ -193,14 +185,12 @@ export async function api<T>(
   const headers = new Headers({ Accept: 'application/json' });
   if (options.json !== undefined) headers.set('Content-Type', 'application/json');
 
-  const token = getToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method: options.method ?? 'GET',
       headers,
+      credentials: 'include',
       body: options.json !== undefined ? JSON.stringify(options.json) : undefined,
       cache: 'no-store',
     });

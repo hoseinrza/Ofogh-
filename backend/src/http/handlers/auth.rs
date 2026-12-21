@@ -1,17 +1,27 @@
 use laravel::auth::Authenticated;
 use laravel::config::Section;
+use laravel::cookie::{Cookie, SameSite};
 use laravel::hash;
-use laravel::http::Request;
+use laravel::http::{IntoResponse, Request, Response};
 use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::time::{SignedDuration, Timestamp};
+use laravel::time::{SignedDuration, Timestamp, ToSpan};
 use laravel::validation::Sometimes;
 use serde_json::{Value, json};
 
 use crate::config::services::Kavenegar;
-use crate::http::guards::token_hash;
+use crate::http::guards::{SESSION_COOKIE, token_hash};
 use crate::models::{ApiToken, OtpCode, User};
+
+/// The httpOnly session cookie that keeps the token out of browser storage.
+pub fn session_cookie(token: &str) -> Cookie {
+    Cookie::new(SESSION_COOKIE, token)
+        .path("/")
+        .http_only(true)
+        .same_site(SameSite::Lax)
+        .max_age(30.days())
+}
 
 pub fn user_json(user: &User) -> Value {
     json!({
@@ -37,7 +47,7 @@ pub struct Register {
     pub password: String,
 }
 
-pub async fn register(Valid(input): Valid<Register>) -> laravel::Result<Json<Value>> {
+pub async fn register(Valid(input): Valid<Register>) -> laravel::Result<Response> {
     let name = input.name.trim().to_string();
     let phone = input.phone.trim().to_string();
     let email = input.email.trim().to_lowercase();
@@ -86,7 +96,8 @@ pub async fn register(Valid(input): Valid<Register>) -> laravel::Result<Json<Val
         "message": "حساب کاربری شما ساخته شد.",
         "token": token,
         "data": user_json(&user),
-    })))
+    }))
+    .with_cookie(session_cookie(&token)))
 }
 
 #[laravel::input]
@@ -98,7 +109,7 @@ pub struct Login {
     pub password: String,
 }
 
-pub async fn login(Valid(input): Valid<Login>) -> laravel::Result<Json<Value>> {
+pub async fn login(Valid(input): Valid<Login>) -> laravel::Result<Response> {
     let identifier = input.identifier.trim();
     let email = identifier.to_lowercase();
 
@@ -134,22 +145,28 @@ pub async fn login(Valid(input): Valid<Login>) -> laravel::Result<Json<Value>> {
         "message": "ورود موفق بود.",
         "token": token,
         "data": user_json(&user),
-    })))
+    }))
+    .with_cookie(session_cookie(&token)))
 }
 
 pub async fn me(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
     Ok(Json(json!({ "success": true, "data": user_json(&user) })))
 }
 
-pub async fn logout(request: Request) -> laravel::Result<Json<Value>> {
-    if let Some(token) = request.bearer_token() {
+pub async fn logout(request: Request) -> laravel::Result<Response> {
+    let token = match request.bearer_token() {
+        Some(token) => token.to_string(),
+        None => request.cookie(SESSION_COOKIE).unwrap_or_default(),
+    };
+
+    if !token.is_empty() {
         ApiToken::query()
-            .filter(ApiToken::token_hash.eq(token_hash(token)))
+            .filter(ApiToken::token_hash.eq(token_hash(&token)))
             .delete()
             .await?;
     }
 
-    Ok(Json(json!({ "success": true, "message": "از حساب خود خارج شدید." })))
+    Ok(Json(json!({ "success": true, "message": "از حساب خود خارج شدید." })).without_cookie(SESSION_COOKIE))
 }
 
 #[laravel::input]
@@ -345,7 +362,7 @@ pub struct VerifyOtp {
 }
 
 /// Checks the login code and returns a bearer token.
-pub async fn verify_otp(Valid(input): Valid<VerifyOtp>) -> laravel::Result<Json<Value>> {
+pub async fn verify_otp(Valid(input): Valid<VerifyOtp>) -> laravel::Result<Response> {
     let phone = normalize_phone(&input.phone)?;
     let code = input.code.trim();
 
@@ -416,7 +433,8 @@ pub async fn verify_otp(Valid(input): Valid<VerifyOtp>) -> laravel::Result<Json<
         "message": "ورود موفق بود.",
         "token": token,
         "data": user_json(&user),
-    })))
+    }))
+    .with_cookie(session_cookie(&token)))
 }
 
 fn valid_email(value: &str) -> bool {

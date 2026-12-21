@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, ApiError, getToken, setToken, type ApiUser } from '@/lib/api';
+import { api, type ApiUser } from '@/lib/api';
 
 type SessionValue = {
   user: ApiUser | null;
@@ -19,19 +19,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!getToken()) {
-      setUser(null);
-      setReady(true);
-      return;
-    }
-
+    // The httpOnly session cookie identifies the user; a 401 simply means logged out.
     try {
       const { data } = await api<{ data: ApiUser }>('/api/auth/me');
       setUser(data);
-    } catch (error) {
-      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-        setToken(null);
-      }
+    } catch {
       setUser(null);
     } finally {
       setReady(true);
@@ -43,11 +35,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const loginWithOtp = useCallback(async (phone: string, code: string) => {
-    const result = await api<{ token: string; data: ApiUser }>('/api/auth/otp/verify', {
+    const result = await api<{ data: ApiUser }>('/api/auth/otp/verify', {
       method: 'POST',
       json: { phone, code },
     });
-    setToken(result.token);
     setUser(result.data);
     return result.data;
   }, []);
@@ -58,7 +49,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // even if the server call fails, clear the local session
     }
-    setToken(null);
     setUser(null);
   }, []);
 
