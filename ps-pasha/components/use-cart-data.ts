@@ -18,7 +18,7 @@ export type CartItem = {
 
 export const DEFAULT_SHIPPING_COST = 45_000;
 
-/** Loads the storefront catalog and shipping settings and resolves cart lines against them. */
+/** Loads the cart's products and shipping settings and resolves cart lines against them. */
 export function useCartData() {
   const { lines } = useCart();
   const [catalog, setCatalog] = useState<Product[]>([]);
@@ -26,13 +26,20 @@ export function useCartData() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Only the products currently in the cart are fetched (the full catalog has 24k+ rows).
+  const slugKey = useMemo(
+    () => Array.from(new Set(lines.map((line) => line.slug))).sort().join(','),
+    [lines],
+  );
+
   useEffect(() => {
     let active = true;
 
-    Promise.all([
-      api<{ data: ApiProduct[] }>('/api/products?compact=1'),
-      api<{ data: StoreSettings }>('/api/settings'),
-    ])
+    const productsRequest = slugKey
+      ? api<{ data: ApiProduct[] }>(`/api/products?compact=1&slugs=${encodeURIComponent(slugKey)}`)
+      : Promise.resolve({ data: [] as ApiProduct[] });
+
+    Promise.all([productsRequest, api<{ data: StoreSettings }>('/api/settings')])
       .then(([products, config]) => {
         if (!active) return;
         setCatalog((products.data ?? []).map(toProduct));
@@ -48,7 +55,7 @@ export function useCartData() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [slugKey]);
 
   const items = useMemo<CartItem[]>(
     () =>

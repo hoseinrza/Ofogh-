@@ -19,7 +19,7 @@ import HeroBanners from '@/components/hero-banners';
 import DealsTimer from '@/components/deals-timer';
 import { categoryIcon } from '@/components/category-icons';
 import { getCategories } from '@/lib/catalog';
-import { getCatalog } from '@/lib/store';
+import { getCatalogStats, getProducts } from '@/lib/store';
 import { fa } from '@/lib/format';
 import { imageSrc } from '@/lib/image';
 import { formatDate, getPosts } from '@/lib/blog';
@@ -36,9 +36,6 @@ const trustItems = [
 const brands = ['PlayStation', 'Xbox', 'Nintendo', 'Meta Quest', 'DualSense', 'Thrustmaster'];
 
 const faqs = faqContent.groups.flatMap((group) => group.items).slice(0, 4);
-
-const discountOf = (price: number, oldPrice?: number | null) =>
-  oldPrice && oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
 
 function Block({
   children,
@@ -87,8 +84,11 @@ export const revalidate = 0;
 
 export default async function HomePage() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
-  const [catalog, tree, heroRes, posts] = await Promise.all([
-    getCatalog(),
+  const [dealsResult, featuredResult, newestResult, stats, tree, heroRes, posts] = await Promise.all([
+    getProducts({ sale: true, sort: 'off', per_page: 12 }),
+    getProducts({ featured: true, per_page: 12 }),
+    getProducts({ sort: 'newest', per_page: 12 }),
+    getCatalogStats(),
     getCategories(),
     fetch(`${apiUrl}/api/hero-banners`, { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ data: [] })),
     getPosts(),
@@ -102,20 +102,11 @@ export default async function HomePage() {
     ? [featuredRoot, ...roots.filter((category) => category.id !== featuredRoot.id)]
     : roots;
 
-  const deals = catalog
-    .filter((product) => discountOf(product.price, product.oldPrice) > 0)
-    .sort((a, b) => discountOf(b.price, b.oldPrice) - discountOf(a.price, a.oldPrice))
-    .slice(0, 12);
-
-  const featured = catalog.filter((product) => product.featured).slice(0, 12);
-  const newest = [...catalog]
-    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-    .slice(0, 12);
-
-  const reviewTotal = catalog.reduce((sum, product) => sum + (product.reviews ?? 0), 0);
-  const ratingAverage = catalog.length
-    ? catalog.reduce((sum, product) => sum + (product.rating ?? 0), 0) / catalog.length
-    : 0;
+  const deals = dealsResult.products;
+  const featured = featuredResult.products;
+  const newest = newestResult.products;
+  const reviewTotal = stats.reviewTotal;
+  const ratingAverage = stats.ratingAverage;
 
   return (
     <div className="container-page space-y-3 py-3 sm:space-y-4 sm:py-5">

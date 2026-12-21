@@ -1,4 +1,5 @@
-use std::collections::HashMap;
+use std::cmp::Ordering;
+use std::collections::{HashMap, HashSet};
 
 use laravel::http::{Created, NoContent};
 use laravel::model::create;
@@ -14,23 +15,109 @@ pub struct ProductFilters {
     min_price: Option<i64>,
     max_price: Option<i64>,
     in_stock: Option<bool>,
+    sale: Option<bool>,
     sort: Option<String>,
     featured: Option<bool>,
     compact: Option<bool>,
+    ids: Option<String>,
+    slugs: Option<String>,
+    page: Option<i64>,
+    per_page: Option<i64>,
+    stats: Option<bool>,
+}
+
+/// Products are sorted in memory so price-0 (unavailable) rows can be pushed to the end
+/// and the in-stock ones stay first for the default ordering.
+fn sort_products(products: &mut [Product], sort: Option<&str>) {
+    let purchasable = |product: &Product| product.stock > 0 && product.price > 0;
+    let discount = |product: &Product| -> i64 {
+        match product.old_price {
+            Some(old) if old > product.price && product.price > 0 => ((old - product.price) * 100) / old,
+            _ => 0,
+        }
+    };
+
+    match sort.unwrap_or("newest") {
+        "price-asc" | "cheap" => products.sort_by(|a, b| {
+            let ka = if a.price > 0 { a.price } else { i64::MAX };
+            let kb = if b.price > 0 { b.price } else { i64::MAX };
+            ka.cmp(&kb).then_with(|| a.id.cmp(&b.id))
+        }),
+        "price-desc" | "expensive" => {
+            products.sort_by(|a, b| b.price.cmp(&a.price).then_with(|| a.id.cmp(&b.id)))
+        }
+        "off" | "discount" => products.sort_by(|a, b| {
+            discount(b)
+                .cmp(&discount(a))
+                .then_with(|| purchasable(b).cmp(&purchasable(a)))
+                .then_with(|| a.id.cmp(&b.id))
+        }),
+        "popular" | "sales" => products.sort_by(|a, b| {
+            b.total_sales
+                .cmp(&a.total_sales)
+                .then_with(|| b.rating.partial_cmp(&a.rating).unwrap_or(Ordering::Equal))
+                .then_with(|| purchasable(b).cmp(&purchasable(a)))
+                .then_with(|| a.id.cmp(&b.id))
+        }),
+        _ => products.sort_by(|a, b| {
+            purchasable(b)
+                .cmp(&purchasable(a))
+                .then_with(|| b.published_at.cmp(&a.published_at))
+                .then_with(|| a.id.cmp(&b.id))
+        }),
+    }
 }
 
 pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Json<Value>> {
     let mut query = Product::query();
 
     if let Some(slug) = filters.category.as_deref().filter(|slug| *slug != "all") {
-        match category_id(slug).await? {
-            Some(id) => query = query.filter(Product::category_id.eq(id)),
-            None => return Ok(Json(empty())),
+        // Include the whole subtree so parent categories list their children's products.
+        let categories = Category::query().get().await?;
+        let mut allowed: HashSet<i64> = HashSet::new();
+        let mut stack: Vec<i64> = categories.iter().filter(|c| c.slug == slug).map(|c| c.id).collect();
+        while let Some(id) = stack.pop() {
+            if allowed.insert(id) {
+                for child in &categories {
+                    if child.parent_id == Some(id) {
+                        stack.push(child.id);
+                    }
+                }
+            }
         }
+        if allowed.is_empty() {
+            return Ok(Json(empty()));
+        }
+        query = query.filter(Product::category_id.is_in(allowed.into_iter().collect::<Vec<_>>()));
+    }
+
+    if let Some(raw) = filters.ids.as_deref() {
+        let ids: Vec<i64> = raw.split(',').filter_map(|value| value.trim().parse().ok()).collect();
+        if ids.is_empty() {
+            return Ok(Json(empty()));
+        }
+        query = query.filter(Product::id.is_in(ids));
+    }
+
+    if let Some(raw) = filters.slugs.as_deref() {
+        let slugs: Vec<String> = raw
+            .split(',')
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .collect();
+        if slugs.is_empty() {
+            return Ok(Json(empty()));
+        }
+        query = query.filter(Product::slug.is_in(slugs));
     }
 
     if let Some(term) = filters.search.as_deref().map(str::trim).filter(|term| !term.is_empty()) {
         query = query.filter(Product::name.contains(term) | Product::description.contains(term));
+    }
+
+    // Price filters only match priced products (unavailable rows have price 0).
+    if filters.min_price.is_some() || filters.max_price.is_some() {
+        query = query.filter(Product::price.gt(0));
     }
 
     if let Some(min_price) = filters.min_price {
@@ -49,18 +136,51 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Jso
         query = query.filter(Product::is_featured.eq(true));
     }
 
-    query = match filters.sort.as_deref() {
-        Some("price-asc") => query.order_by(Product::price),
-        Some("price-desc") => query.order_by(Product::price.desc()),
-        Some("popular") => query.order_by(Product::rating.desc()),
-        _ => query.order_by(Product::id),
+    let mut products = query.get().await?;
+
+    if filters.sale.unwrap_or(false) {
+        products.retain(|product| product.old_price.is_some_and(|old| old > product.price));
+    }
+
+    sort_products(&mut products, filters.sort.as_deref());
+    let total = products.len();
+
+    if filters.stats.unwrap_or(false) {
+        let review_total: i64 = products.iter().map(|product| product.reviews_count as i64).sum();
+        let mut rating_sum = 0.0;
+        let mut rating_count = 0usize;
+        for product in &products {
+            if product.reviews_count > 0 && product.rating > 0.0 {
+                rating_sum += product.rating;
+                rating_count += 1;
+            }
+        }
+        let rating_average = if rating_count > 0 { rating_sum / rating_count as f64 } else { 0.0 };
+
+        return Ok(Json(json!({
+            "success": true,
+            "total": total,
+            "stats": {
+                "ratingAverage": rating_average,
+                "reviewTotal": review_total,
+            },
+        })));
+    }
+
+    let compact = filters.compact.unwrap_or(false);
+    let categories = categories_by_id().await?;
+
+    // `per_page` opts into pagination; without it the full result set is returned (legacy behaviour).
+    let paged: Vec<&Product> = match filters.per_page.filter(|size| *size > 0) {
+        Some(size) => {
+            let size = size as usize;
+            let page = filters.page.unwrap_or(1).max(1) as usize;
+            products.iter().skip((page - 1).saturating_mul(size)).take(size).collect()
+        }
+        None => products.iter().collect(),
     };
 
-    let products = query.get().await?;
-    let categories = categories_by_id().await?;
-    let compact = filters.compact.unwrap_or(false);
-
-    let data: Vec<Value> = products
+    let data: Vec<Value> = paged
         .iter()
         .map(|product| {
             let category = categories.get(&product.category_id);
@@ -74,7 +194,7 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Jso
 
     Ok(Json(json!({
         "success": true,
-        "total": data.len(),
+        "total": total,
         "data": data,
     })))
 }
@@ -360,17 +480,6 @@ fn gallery(product: &Product) -> Vec<String> {
             .collect(),
         _ => vec![product.image.clone()],
     }
-}
-
-async fn category_id(slug: &str) -> laravel::Result<Option<i64>> {
-    let category = Category::query()
-        .filter(Category::slug.eq(slug))
-        .get()
-        .await?
-        .into_iter()
-        .next();
-
-    Ok(category.map(|category| category.id))
 }
 
 async fn categories_by_id() -> laravel::Result<HashMap<i64, Category>> {

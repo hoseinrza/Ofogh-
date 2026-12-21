@@ -7,7 +7,7 @@ import ProductCard from '@/components/product-card';
 import ProductTabs from '@/components/product-tabs';
 import { ProductBuyBox, ProductBuyProvider, ProductStickyBar } from '@/components/product-buy';
 import { categoryName } from '@/lib/products';
-import { getCatalog, getProductBySlug } from '@/lib/store';
+import { getProducts, getProductBySlug } from '@/lib/store';
 import { fa } from '@/lib/format';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -31,8 +31,10 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const catalog = await getCatalog();
-  const related = catalog.filter((item) => item.category === product.category && item.slug !== slug).slice(0, 4);
+  const relatedResult = product.category
+    ? await getProducts({ category: product.category, per_page: 6 })
+    : { products: [] };
+  const related = relatedResult.products.filter((item) => item.slug !== slug).slice(0, 4);
 
   const categoryLabel = product.categoryName || categoryName(product.category);
   const categoryHref = `/products?cat=${encodeURIComponent(product.category)}`;

@@ -362,7 +362,10 @@ export default function CheckoutPage() {
     setBusy(true);
 
     try {
-      const catalogResponse = await api<{ data: ApiProduct[] }>('/api/products?compact=1');
+      const slugList = Array.from(new Set(lines.map((line) => line.slug))).join(',');
+      const catalogResponse = await api<{ data: ApiProduct[] }>(
+        `/api/products?compact=1&slugs=${encodeURIComponent(slugList)}`,
+      );
       const ids = new Map(catalogResponse.data.map((product) => [product.slug, product.id]));
 
       const orderItems = lines

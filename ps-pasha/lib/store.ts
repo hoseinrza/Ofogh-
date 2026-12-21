@@ -42,6 +42,54 @@ export async function getCatalog(): Promise<Product[]> {
   }
 }
 
+export type ProductQuery = {
+  category?: string;
+  search?: string;
+  min_price?: number;
+  max_price?: number;
+  in_stock?: boolean;
+  sale?: boolean;
+  featured?: boolean;
+  sort?: 'newest' | 'price-asc' | 'price-desc' | 'off' | 'popular';
+  page?: number;
+  per_page?: number;
+};
+
+/** Queries the products API with server-side filtering, sorting and pagination. */
+export async function getProducts(query: ProductQuery = {}): Promise<{ total: number; products: Product[] }> {
+  try {
+    const params = new URLSearchParams({ compact: '1' });
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined || value === '' || value === false) continue;
+      params.set(key, value === true ? '1' : String(value));
+    }
+
+    const response = await fetch(`${API_URL}/api/products?${params.toString()}`, { cache: 'no-store' });
+    if (!response.ok) return { total: 0, products: [] };
+
+    const data = (await response.json()) as { total?: number; data?: ApiProduct[] };
+    const products = (data.data ?? []).map(toProduct);
+    return { total: data.total ?? products.length, products };
+  } catch {
+    return { total: 0, products: [] };
+  }
+}
+
+export async function getCatalogStats(): Promise<{ ratingAverage: number; reviewTotal: number }> {
+  try {
+    const response = await fetch(`${API_URL}/api/products?stats=1`, { cache: 'no-store' });
+    if (!response.ok) return { ratingAverage: 0, reviewTotal: 0 };
+
+    const data = (await response.json()) as { stats?: { ratingAverage?: number; reviewTotal?: number } };
+    return {
+      ratingAverage: data.stats?.ratingAverage ?? 0,
+      reviewTotal: data.stats?.reviewTotal ?? 0,
+    };
+  } catch {
+    return { ratingAverage: 0, reviewTotal: 0 };
+  }
+}
+
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   try {
     const response = await fetch(`${API_URL}/api/products/${encodeURIComponent(slug)}`, { cache: 'no-store' });

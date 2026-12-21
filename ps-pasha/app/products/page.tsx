@@ -5,8 +5,8 @@ import ProductCard from '@/components/product-card';
 import ShopSort, { type SortOption } from '@/components/shop-sort';
 import FilterSheet from '@/components/filter-sheet';
 import { categoryIcon } from '@/components/category-icons';
-import { categoryIds, flatten, getCategories } from '@/lib/catalog';
-import { getCatalog } from '@/lib/store';
+import { flatten, getCategories } from '@/lib/catalog';
+import { getProducts, type ProductQuery } from '@/lib/store';
 import { fa } from '@/lib/format';
 
 export const metadata: Metadata = {
@@ -44,11 +44,6 @@ type Params = {
   page?: string;
 };
 
-function discountOf(price: number, oldPrice?: number | null) {
-  if (!oldPrice || oldPrice <= price) return 0;
-  return Math.round(((oldPrice - price) / oldPrice) * 100);
-}
-
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
   const term = (params.q ?? '').trim();
@@ -57,39 +52,39 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const minPrice = params.min ? Number(params.min) : undefined;
   const maxPrice = params.max ? Number(params.max) : undefined;
   const sort = params.sort ?? 'new';
+  const requestedPage = Math.max(1, Number(params.page ?? 1) || 1);
 
-  const [tree, catalog] = await Promise.all([getCategories(), getCatalog()]);
+  const tree = await getCategories();
   const all = flatten(tree);
   const active = params.cat ? all.find((category) => category.slug === params.cat) : undefined;
   const parent = active?.parentId ? all.find((category) => category.id === active.parentId) : undefined;
   const roots = [...tree].sort((a, b) => b.total - a.total);
+  const totalProducts = roots.reduce((sum, category) => sum + category.total, 0);
 
-  const base = active ? catalog.filter((product) => categoryIds(tree, active.slug).includes(product.categoryId ?? -1)) : catalog;
+  const sortMap: Record<string, ProductQuery['sort']> = {
+    cheap: 'price-asc',
+    expensive: 'price-desc',
+    off: 'off',
+    popular: 'popular',
+  };
+  const query: ProductQuery = {
+    category: active?.slug,
+    search: term || undefined,
+    min_price: Number.isFinite(minPrice) ? minPrice : undefined,
+    max_price: Number.isFinite(maxPrice) ? maxPrice : undefined,
+    in_stock: onlyStock,
+    sale: onlySale,
+    sort: sortMap[sort] ?? 'newest',
+    per_page: PER_PAGE,
+  };
 
-  let list = base;
-  if (term) {
-    const needle = term.toLowerCase();
-    list = list.filter((product) => `${product.name} ${product.categoryName ?? ''}`.toLowerCase().includes(needle));
-  }
-  if (onlyStock) list = list.filter((product) => product.inStock);
-  if (onlySale) list = list.filter((product) => discountOf(product.price, product.oldPrice) > 0);
-  if (minPrice !== undefined) list = list.filter((product) => product.price > 0 && product.price >= minPrice);
-  if (maxPrice !== undefined) list = list.filter((product) => product.price > 0 && product.price <= maxPrice);
+  let result = await getProducts({ ...query, page: requestedPage });
+  const pages = Math.max(1, Math.ceil(result.total / PER_PAGE));
+  const page = Math.min(requestedPage, pages);
+  if (page !== requestedPage) result = await getProducts({ ...query, page });
 
-  const sorted = [...list];
-  if (sort === 'cheap') sorted.sort((a, b) => (a.price || Infinity) - (b.price || Infinity));
-  else if (sort === 'expensive') sorted.sort((a, b) => b.price - a.price);
-  else if (sort === 'off')
-    sorted.sort((a, b) => discountOf(b.price, b.oldPrice) - discountOf(a.price, a.oldPrice));
-  else if (sort === 'popular') sorted.sort((a, b) => (b.totalSales ?? 0) - (a.totalSales ?? 0));
-  else
-    sorted.sort(
-      (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
-    );
-
-  const pages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
-  const page = Math.min(Math.max(1, Number(params.page ?? 1) || 1), pages);
-  const paged = sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const total = result.total;
+  const paged = result.products;
 
   // Query state, without empty values, used to build links.
   const current: Record<string, string> = {};
@@ -131,7 +126,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           }`}
         >
           همه محصولات
-          <span className="text-[10px] text-zinc-600">{fa(catalog.length)}</span>
+          <span className="text-[10px] text-zinc-600">{fa(totalProducts)}</span>
         </Link>
 
         {roots.map((category) => {
@@ -271,7 +266,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <div className="mt-2">
           <h1 className="text-xl font-black sm:text-2xl">{title}</h1>
           <p className="mt-1.5 text-[11px] text-zinc-500 sm:text-xs">
-            {fa(list.length)} محصول{active ? ` در ${active.name}` : ''} موجود است.
+            {fa(total)} محصول{active ? ` در ${active.name}` : ''} موجود است.
           </p>
         </div>
 
@@ -313,7 +308,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             <span className="min-w-0">
               <span className="block truncate text-[12px] font-bold">همه محصولات</span>
               <span className={`block text-[10px] ${!active ? 'text-white/80' : 'text-zinc-500'}`}>
-                {fa(catalog.length)} کالا
+                {fa(totalProducts)} کالا
               </span>
             </span>
           </Link>
@@ -360,7 +355,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <div className="card-block flex flex-wrap items-center justify-between gap-3 !px-3 !py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold text-zinc-500">
-                {fa(sorted.length)} کالا
+                {fa(total)} کالا
               </span>
               {term && (
                 <Link href={url({ q: undefined })} className="flex items-center gap-1 rounded-md bg-surface px-2 py-1 text-[10px] font-bold text-zinc-400 hover:text-brand">
@@ -395,7 +390,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             </div>
 
             <div className="flex min-w-0 items-center gap-1.5">
-              <FilterSheet count={fa(sorted.length)} active={hasFilter}>
+              <FilterSheet count={fa(total)} active={hasFilter}>
                 {filters}
               </FilterSheet>
               <ShopSort value={sort} options={sortOptions} params={current} />

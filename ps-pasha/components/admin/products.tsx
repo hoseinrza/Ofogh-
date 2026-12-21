@@ -43,33 +43,47 @@ function FeaturedBadge() {
 
 export default function AdminProducts() {
   const [products, setProducts] = useState<ApiProduct[]>([]);
+  const [total, setTotal] = useState(0);
   const [query, setQuery] = useState('');
+  const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const filtered = query.trim()
-    ? products.filter((p) => (p.name + ' ' + p.slug).toLowerCase().includes(query.trim().toLowerCase()))
-    : products;
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const current = Math.min(page, totalPages);
-  const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const visible = products;
+
+  // Debounce the search box so typing does not hit the API on every keystroke.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTerm(query.trim());
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const productList = await api<{ data: ApiProduct[] }>('/api/products?compact=1');
+      const params = new URLSearchParams({
+        compact: '1',
+        page: String(current),
+        per_page: String(PAGE_SIZE),
+      });
+      if (term) params.set('search', term);
+      const productList = await api<{ total?: number; data: ApiProduct[] }>(`/api/products?${params.toString()}`);
       setProducts(productList.data);
+      setTotal(productList.total ?? productList.data.length);
       setError('');
     } catch {
       setError('فهرست محصولات دریافت نشد.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [current, term]);
 
   useEffect(() => {
     void load();
@@ -77,7 +91,6 @@ export default function AdminProducts() {
 
   function search(value: string) {
     setQuery(value);
-    setPage(1);
   }
 
   async function remove(product: ApiProduct) {
@@ -106,7 +119,7 @@ export default function AdminProducts() {
           className="w-full sm:w-64"
         />
         <span className="hidden rounded-full border border-line bg-panel px-3 py-2 text-[11px] font-bold text-zinc-500 sm:inline-flex">
-          {fa(filtered.length)} محصول
+          {fa(total)} محصول
         </span>
         <Link href="/admin/products/new" className="a-btn a-btn-primary w-full sm:w-auto">
           <Plus className="size-4" />
@@ -119,7 +132,7 @@ export default function AdminProducts() {
 
       {loading ? (
         <LoadingCard />
-      ) : filtered.length === 0 ? (
+      ) : total === 0 ? (
         <EmptyState
           icon={Boxes}
           title={query.trim() ? 'محصولی با این جستجو پیدا نشد.' : 'هنوز محصولی ثبت نشده است.'}
@@ -136,8 +149,8 @@ export default function AdminProducts() {
         <>
           <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-zinc-500">
             <span>
-              نمایش {fa((current - 1) * PAGE_SIZE + 1)} تا {fa(Math.min(current * PAGE_SIZE, filtered.length))} از{' '}
-              {fa(filtered.length)} محصول
+              نمایش {fa((current - 1) * PAGE_SIZE + 1)} تا {fa(Math.min(current * PAGE_SIZE, total))} از{' '}
+              {fa(total)} محصول
             </span>
             <span className="sm:hidden">
               صفحه {fa(current)} از {fa(totalPages)}
