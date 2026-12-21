@@ -168,14 +168,29 @@ pub async fn update_profile(
     Valid(input): Valid<UpdateProfile>,
 ) -> laravel::Result<Json<Value>> {
     let name = input.name.unwrap_or_else(|| user.name.clone()).trim().to_string();
-    let phone = input.phone.unwrap_or_else(|| user.phone.clone().unwrap_or_default());
+    let phone = input
+        .phone
+        .unwrap_or_else(|| user.phone.clone().unwrap_or_default())
+        .trim()
+        .to_string();
 
     if name.is_empty() {
         return Err(laravel::abort!(422, "نام و نام خانوادگی را وارد کنید."));
     }
 
-    if phone.trim().is_empty() {
+    if phone.is_empty() {
         return Err(laravel::abort!(422, "شماره تلفن الزامی است."));
+    }
+
+    // A phone number identifies the account for OTP login, so it must stay unique.
+    let phone_taken = User::query()
+        .filter(User::phone.eq(&phone))
+        .get()
+        .await?
+        .into_iter()
+        .any(|other| other.id != user.id);
+    if phone_taken {
+        return Err(laravel::abort!(422, "این شماره تلفن برای کاربر دیگری ثبت شده است."));
     }
 
     let mut email = user.email.clone();
@@ -241,6 +256,12 @@ pub async fn change_password(
     let password = hash::make(&input.password).await?;
 
     update!(user { password }).await?;
+
+    // Revoke every session of this account so stolen tokens stop working after a reset.
+    ApiToken::query()
+        .filter(ApiToken::user_id.eq(user.id))
+        .delete()
+        .await?;
 
     Ok(Json(json!({
         "success": true,

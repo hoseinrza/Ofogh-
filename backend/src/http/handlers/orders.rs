@@ -130,7 +130,10 @@ pub async fn store(
 
     if is_tehran_express {
         let express_cost = settings::number_setting("tehran_express_shipping_cost", 0).await?;
-        shipping = express_cost;
+        // Express shipping only overrides the standard cost when it is explicitly configured.
+        if express_cost > 0 {
+            shipping = express_cost;
+        }
     } else {
         // Tapin shipping quote (optional).
         if shipping != 0 {
@@ -158,6 +161,9 @@ pub async fn store(
         }
     }
     let total = subtotal - discount + shipping;
+    let is_online = input.payment_method.eq_ignore_ascii_case("online")
+        || input.payment_method.eq_ignore_ascii_case("zarinpal")
+        || input.payment_method.eq_ignore_ascii_case("card");
 
     let tapin_customer_name = input.customer_name.clone();
     let tapin_customer_phone = input.customer_phone.clone();
@@ -168,7 +174,7 @@ pub async fn store(
     let tapin_city_code = input.city_code;
     let tapin_package_weight = input.package_weight;
 
-    let order = create!(Order {
+    let mut order = create!(Order {
         order_number: format!("ORD-{}", laravel::str::random(6).to_uppercase()),
         user_id: Some(user.id as i64),
         customer_phone: input.customer_phone,
@@ -184,6 +190,9 @@ pub async fn store(
         discount,
         shipping,
         total,
+        payment_authority: None,
+        payment_status: Some(if is_online { "pending".to_string() } else { "unpaid".to_string() }),
+        stock_reserved: !is_online,
     })
     .await?;
 
@@ -210,9 +219,12 @@ pub async fn store(
         })
         .await?;
 
-        let mut product = line.product;
-        product.stock = (product.stock - line.quantity).max(0);
-        update!(product { stock: product.stock }).await?;
+        // Online orders reserve stock only once the payment is verified; COD orders reserve now.
+        if !is_online {
+            let mut product = line.product;
+            let new_stock = (product.stock - line.quantity).max(0);
+            update!(product { stock: new_stock }).await?;
+        }
     }
 
     let mut tracking_code = format!("TRK-{}", laravel::str::random(8).to_uppercase());
@@ -256,9 +268,6 @@ pub async fn store(
     }
 
     // Zarinpal online payment (optional).
-    let is_online = tapin_payment_method.eq_ignore_ascii_case("online")
-        || tapin_payment_method.eq_ignore_ascii_case("zarinpal")
-        || tapin_payment_method.eq_ignore_ascii_case("card");
     if is_online {
         if let Some(cfg) = crate::services::zarinpal::ZarinpalConfig::load().await {
             let app_url = input
@@ -282,6 +291,8 @@ pub async fn store(
             .await
             {
                 payment_url = Some(crate::services::zarinpal::payment_url(&cfg, &authority));
+                // Bind the gateway authority to this order so the callback can verify it.
+                update!(order { payment_authority: Some(authority) }).await?;
             }
         }
     }
@@ -342,7 +353,19 @@ pub async fn update_status(
             .or_abort(404)?,
     };
 
-    update!(order { status: status.clone() }).await?;
+    // Cancelling an order returns the stock it was holding.
+    if status == "cancelled" && order.stock_reserved {
+        let items = OrderItem::query().filter(OrderItem::order_id.eq(order.id)).get().await?;
+        for item in items {
+            if let Some(mut product) = Product::find(item.product_id).await? {
+                let new_stock = product.stock.saturating_add(item.quantity);
+                update!(product { stock: new_stock }).await?;
+            }
+        }
+        update!(order { status: status.clone(), stock_reserved: false }).await?;
+    } else {
+        update!(order { status: status.clone() }).await?;
+    }
 
     Ok(Json(json!({
         "success": true,

@@ -27,6 +27,12 @@ pub struct Order {
     #[default]
     pub shipping: i64,
     pub total: i64,
+    #[default]
+    pub payment_authority: Option<String>,
+    #[default]
+    pub payment_status: Option<String>,
+    #[default]
+    pub stock_reserved: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

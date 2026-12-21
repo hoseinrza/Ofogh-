@@ -78,38 +78,26 @@ pub async fn store(
     Params(key): Params<String>,
     Valid(input): Valid<StoreComment>,
 ) -> laravel::Result<Created<Value>> {
-    let Some(mut product) = find_product(&key).await? else {
+    let Some(product) = find_product(&key).await? else {
         return Err(laravel::abort!(404, "محصول مورد نظر یافت نشد."));
     };
 
     let rating = input.rating.unwrap_or(5).clamp(1, 5);
 
+    // New reviews stay pending until an administrator approves them, so nobody can
+    // publish spam or push product ratings on their own.
     let comment = create!(Comment {
         user_id: user.id,
         product_id: product.id,
         body: input.body.trim().to_string(),
         rating,
-        is_approved: true,
-    })
-    .await?;
-
-    // Keep the product review counter and average rating in sync.
-    let new_count = product.reviews_count + 1;
-    let new_rating = if product.reviews_count <= 0 {
-        rating as f64
-    } else {
-        ((product.rating * product.reviews_count as f64) + rating as f64) / new_count as f64
-    };
-
-    laravel::model::update!(product {
-        reviews_count: new_count,
-        rating: new_rating,
+        is_approved: false,
     })
     .await?;
 
     Ok(Created(json!({
         "success": true,
-        "message": "نظر شما ثبت شد.",
+        "message": "نظر شما ثبت شد و پس از تأیید نمایش داده می‌شود.",
         "data": comment_json(&comment, Some(&user), Some(&product), None),
     })))
 }
@@ -151,9 +139,42 @@ pub async fn update(
     mut comment: Comment,
     Valid(input): Valid<UpdateComment>,
 ) -> laravel::Result<Json<Value>> {
+    let was_approved = comment.is_approved;
+    let old_rating = comment.rating;
     let is_approved = input.is_approved.unwrap_or(comment.is_approved);
     let body = input.body.unwrap_or_else(|| comment.body.clone());
     let rating = input.rating.unwrap_or(comment.rating).clamp(1, 5);
+
+    // Only approved reviews count towards the product's rating.
+    if let Some(mut product) = Product::find(comment.product_id).await? {
+        let mut count = product.reviews_count;
+        let mut average = product.rating;
+        if was_approved && count > 0 {
+            if count <= 1 {
+                count = 0;
+                average = 0.0;
+            } else {
+                count -= 1;
+                average = ((average * (count + 1) as f64 - old_rating as f64) / count as f64).max(0.0);
+            }
+        }
+        if is_approved {
+            let next_count = count + 1;
+            average = if count <= 0 {
+                rating as f64
+            } else {
+                (average * count as f64 + rating as f64) / next_count as f64
+            };
+            count = next_count;
+        }
+        if count != product.reviews_count || average != product.rating {
+            laravel::model::update!(product {
+                reviews_count: count,
+                rating: average,
+            })
+            .await?;
+        }
+    }
 
     laravel::model::update!(comment {
         is_approved,
@@ -176,22 +197,28 @@ pub async fn update(
 
 pub async fn destroy(_admin: Authenticated<User>, mut comment: Comment) -> laravel::Result<NoContent> {
     let product = Product::find(comment.product_id).await?;
+    let was_approved = comment.is_approved;
+    let rating = comment.rating;
 
     comment.delete().await?;
 
-    if let Some(mut product) = product {
-        let new_count = (product.reviews_count - 1).max(0);
-        let new_rating = if new_count == 0 {
-            0.0
-        } else {
-            product.rating
-        };
-
-        laravel::model::update!(product {
-            reviews_count: new_count,
-            rating: new_rating,
-        })
-        .await?;
+    if was_approved {
+        if let Some(mut product) = product {
+            let count = product.reviews_count;
+            if count > 0 {
+                let (new_count, new_rating) = if count <= 1 {
+                    (0, 0.0)
+                } else {
+                    let next = count - 1;
+                    (next, ((product.rating * count as f64 - rating as f64) / next as f64).max(0.0))
+                };
+                laravel::model::update!(product {
+                    reviews_count: new_count,
+                    rating: new_rating,
+                })
+                .await?;
+            }
+        }
     }
 
     Ok(NoContent)
