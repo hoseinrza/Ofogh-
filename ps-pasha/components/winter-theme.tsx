@@ -147,7 +147,7 @@ export default function WinterTheme() {
       <button
         type="button"
         onClick={poke}
-        className="winter-snowman fixed bottom-2 left-3 z-30 hidden cursor-pointer border-0 bg-transparent p-0 md:block"
+        className="winter-snowman fixed bottom-0 left-1 z-30 hidden origin-bottom-left scale-[0.72] cursor-pointer border-0 bg-transparent p-0 md:block"
         data-pop={popped}
         title="آدم‌برفی پاشا"
       >

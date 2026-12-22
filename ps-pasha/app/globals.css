@@ -432,7 +432,8 @@ html[data-theme="dark"] body {
     top: 0;
     border-radius: 9999px;
     background: #ffffff;
-    box-shadow: 0 0 2px rgba(255, 255, 255, 0.8);
+    /* A cool soft halo keeps the flakes visible on the light background. */
+    box-shadow: 0 0 3px rgba(122, 144, 180, 0.6);
     will-change: transform;
     animation: winter-fall linear infinite;
   }
