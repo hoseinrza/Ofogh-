@@ -4,6 +4,7 @@ import { CartProvider } from '@/components/cart-provider';
 import { SessionProvider } from '@/components/session';
 import SiteChrome from '@/components/site-chrome';
 import AnalyticsPing from '@/components/analytics-ping';
+import WinterTheme from '@/components/winter-theme';
 import { getCategories } from '@/lib/catalog';
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SessionProvider>
           <CartProvider>
             <SiteChrome categories={categories}>{children}</SiteChrome>
+            <WinterTheme />
             <AnalyticsPing />
           </CartProvider>
         </SessionProvider>
