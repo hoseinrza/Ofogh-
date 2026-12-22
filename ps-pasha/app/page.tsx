@@ -19,6 +19,7 @@ import HeroBanners from '@/components/hero-banners';
 import DealsTimer from '@/components/deals-timer';
 import { categoryIcon } from '@/components/category-icons';
 import { getCategories } from '@/lib/catalog';
+import { API_URL } from '@/lib/api';
 import { getCatalogStats, getProducts } from '@/lib/store';
 import { fa } from '@/lib/format';
 import { imageSrc } from '@/lib/image';
@@ -83,7 +84,7 @@ function BlockHead({
 export const revalidate = 0;
 
 export default async function HomePage() {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
+  const apiUrl = API_URL || '';
   const [dealsResult, featuredResult, newestResult, stats, tree, heroRes, posts] = await Promise.all([
     getProducts({ sale: true, sort: 'off', per_page: 12 }),
     getProducts({ featured: true, per_page: 12 }),

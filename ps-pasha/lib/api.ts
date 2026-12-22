@@ -1,4 +1,14 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
+// The API base URL. In the browser this is empty, so calls go to same-origin
+// relative paths (`/api/...`) and the Next.js rewrite forwards them to the
+// backend. On the server (RSC/data fetching) we call the backend directly over
+// the loopback interface, so the address works in any deployment.
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ??
+  (typeof window === 'undefined'
+    ? process.env.NODE_ENV === 'production'
+      ? 'http://127.0.0.1:8001'
+      : 'http://localhost:8000'
+    : '');
 
 export type ApiUser = {
   id: number;

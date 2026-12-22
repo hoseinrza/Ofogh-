@@ -34,6 +34,13 @@ const nextConfig = {
       { protocol: 'https', hostname: 'www.pspasha.ir' },
     ],
   },
+  // The browser calls the API with same-origin relative paths (/api/...);
+  // this rewrite forwards them to the backend. Set API_REWRITE_TARGET in
+  // production (e.g. http://127.0.0.1:8001).
+  async rewrites() {
+    const target = process.env.API_REWRITE_TARGET ?? 'http://localhost:8000';
+    return [{ source: '/api/:path*', destination: `${target}/api/:path*` }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
